@@ -8,7 +8,7 @@ final class Walkthrough: XCTestCase {
         app.launch()
         func tap(_ label: String) {
             let button = app.buttons[label].firstMatch
-            XCTAssertTrue(button.waitForExistence(timeout: 15), label)
+            XCTAssertTrue(button.waitForExistence(timeout: 15), "\(label)\n\(button.exists ? "" : app.debugDescription)")
             button.tap()
             Thread.sleep(forTimeInterval: 1)
         }

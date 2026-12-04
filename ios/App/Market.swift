@@ -384,45 +384,33 @@ struct Market: View {
     }
     func card(_ p: Item) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Button {
-                panel = .product(p.id)
-            } label: {
-                Color.white.aspectRatio(1, contentMode: .fit).overlay {
+            ZStack {
+                Button {
+                    panel = .product(p.id)
+                } label: {
                     GeometryReader { box in
-                        ProductPhoto(item: p, icon: shop.departments[p.cat]?.icon ?? "basket").frame(
-                            width: box.size.width * 0.82,
-                            height: box.size.height * 0.82
-                        ).position(x: box.size.width / 2, y: box.size.height / 2)
-                    }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 22))
-                .contentShape(Rectangle())
-            }
-            .accessibilityLabel(p.name)
-            .accessibilityIdentifier("open-\(p.id)")
-            .overlay(alignment: .topTrailing) {
+                        ProductPhoto(item: p, icon: shop.departments[p.cat]?.icon ?? "basket")
+                            .frame(width: box.size.width * 0.82, height: box.size.height * 0.82)
+                            .position(x: box.size.width / 2, y: box.size.height / 2)
+                    }.background(Color.white).contentShape(Rectangle())
+                }.accessibilityLabel(p.name).accessibilityIdentifier("photo-\(p.id)")
                 Button {
                     shop.favorite(p)
                 } label: {
                     Glyph(shop.memory.favorites.contains(p.id) ? "heart" : "heart-o", 24)
-                        .foregroundStyle(shop.memory.favorites.contains(p.id) ? .red : Color.muted).frame(
-                            width: 36,
-                            height: 36
-                        )
-                }.padding(6).accessibilityLabel("В избранное")
-            }
-            .overlay(alignment: .bottomTrailing) {
+                        .foregroundStyle(shop.memory.favorites.contains(p.id) ? .red : Color.muted)
+                        .frame(width: 36, height: 36)
+                }.accessibilityLabel("В избранное").padding(6)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 qty(p).padding(10)
-            }
-            .overlay(alignment: .topLeading) {
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 if p.old > p.price {
-                    Text("−\(Int(((1 - p.price / p.old) * 100).rounded()))%").font(type(12, 700)).foregroundStyle(.white)
-                        .padding(4).tile(
-                            .red,
-                            8
-                        ).padding(8)
+                    Text("−\(Int(((1 - p.price / p.old) * 100).rounded()))%").font(type(12, 700))
+                        .foregroundStyle(.white).padding(4).tile(.red, 8).padding(8)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .allowsHitTesting(false)
                 }
-            }
+            }.aspectRatio(1, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 22))
             HStack { Text(rub(p.price)).font(type(19, 800))
                 if p.old > p.price {
                     Text(rub(p.old)).strikethrough().font(type(12)).foregroundStyle(Color.muted)
@@ -431,6 +419,7 @@ struct Market: View {
             Button(p.name) {
                 panel = .product(p.id)
             }.font(type(14)).lineLimit(2).multilineTextAlignment(.leading)
+                .accessibilityIdentifier("open-\(p.id)")
             HStack(alignment: .top, spacing: 3) {
                 Text(shop.storeName(p) + (p.kg ? " · за 1 кг" : "")).foregroundStyle(Color.muted)
                 if shop.available(p) <= 5 {
