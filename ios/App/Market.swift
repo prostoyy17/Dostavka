@@ -384,18 +384,21 @@ struct Market: View {
     }
     func card(_ p: Item) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Color.white.aspectRatio(1, contentMode: .fit).overlay {
-                GeometryReader { box in
-                    ProductPhoto(item: p, icon: shop.departments[p.cat]?.icon ?? "basket").frame(
-                        width: box.size.width * 0.82,
-                        height: box.size.height * 0.82
-                    ).position(x: box.size.width / 2, y: box.size.height / 2)
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 22)).onTapGesture {
+            Button {
                 panel = .product(p.id)
+            } label: {
+                Color.white.aspectRatio(1, contentMode: .fit).overlay {
+                    GeometryReader { box in
+                        ProductPhoto(item: p, icon: shop.departments[p.cat]?.icon ?? "basket").frame(
+                            width: box.size.width * 0.82,
+                            height: box.size.height * 0.82
+                        ).position(x: box.size.width / 2, y: box.size.height / 2)
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 22))
+                .contentShape(Rectangle())
             }
-            .accessibilityElement().accessibilityLabel(p.name).accessibilityAddTraits(.isButton)
+            .accessibilityLabel(p.name)
             .accessibilityIdentifier("open-\(p.id)")
             .overlay(alignment: .topTrailing) {
                 Button {

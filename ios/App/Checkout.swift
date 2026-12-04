@@ -474,6 +474,11 @@ struct Checkout: View {
     }
 }
 @MainActor private func transmitOrder(_ r: Receipt, message: String, photos: [Data]) async throws {
+    #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-RecordShopping") {
+            return
+        }
+    #endif
     let pictures = await withTaskGroup(of: (Int, Data?).self, returning: [Int: Data].self) { group in
         for l in r.lines {
             group.addTask {
@@ -533,11 +538,6 @@ struct Checkout: View {
     request.httpMethod = "POST"
     request.setValue("ios", forHTTPHeaderField: "X-Mayr-Client")
     request.setValue("multipart/form-data; boundary=" + boundary, forHTTPHeaderField: "Content-Type")
-    #if DEBUG && targetEnvironment(simulator)
-        if ProcessInfo.processInfo.arguments.contains("-RecordShopping") {
-            return
-        }
-    #endif
     let (response, meta) = try await URLSession.shared.upload(for: request, from: data)
     guard let http = meta as? HTTPURLResponse, (200 ..< 300).contains(http.statusCode),
           let receipt = try JSONSerialization.jsonObject(with: response) as? [String: Any],

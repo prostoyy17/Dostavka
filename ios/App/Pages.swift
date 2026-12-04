@@ -127,8 +127,9 @@ extension Market {
                                 Button {
                                     shop.favorite(p)
                                 } label: {
-                                    Glyph(shop.memory.favorites.contains(id) ? "heart" : "heart-o")
-                                }.frame(width: 48, height: 48).tile(.soft, 12).accessibilityLabel("Сохранить товар")
+                                    Label("Сохранить товар", systemImage: "heart").labelStyle(.iconOnly).hidden()
+                                        .overlay { Glyph(shop.memory.favorites.contains(id) ? "heart" : "heart-o") }
+                                }.frame(width: 48, height: 48).tile(.soft, 12).accessibilityLabel("Сохранить товар").accessibilityIdentifier("save-product")
                             }
                             Text("Ещё в категории").font(type(18, 700))
                             grid(Array(shop.catalog.items.lazy.filter {

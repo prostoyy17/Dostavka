@@ -67,7 +67,9 @@ final class Walkthrough: XCTestCase {
         tap("Популярные")
         tap("open-2")
         capture("03-item")
-        tap("Сохранить товар")
+        let save = app.buttons["save-product"]
+        for _ in 0..<3 where !save.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        tap("save-product")
         tap("add-2")
         tap("Меньше")
         tap("add-2")
