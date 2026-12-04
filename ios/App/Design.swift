@@ -78,3 +78,10 @@ struct Field: View {
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.line))
     }
 }
+
+struct SheetCorners: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path(UIBezierPath(roundedRect: rect, byRoundingCorners: [.topLeft, .topRight],
+                          cornerRadii: CGSize(width: 28, height: 28)).cgPath)
+    }
+}

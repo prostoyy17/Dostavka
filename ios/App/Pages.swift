@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension Market {
-    @ViewBuilder func sheetBody(_ kind: Panel) -> some View {
+    @ViewBuilder func sheetBody(_ kind: Panel, height: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack { Text(sheetTitle(kind)).font(type(22, 800))
                 Spacer()
@@ -135,9 +135,7 @@ extension Market {
                                 matchesStore($0) && $0.cat == p.cat && $0.id != p.id
                             }.prefix(4)))
                         }
-                    }.containerRelativeFrame(.vertical) { height, _ in
-                        height * 0.80
-                    }
+                    }.frame(height: height * 0.80)
                 }
             case .receipt(let id):
                 if let r = shop.memory.orders.first(where: {
