@@ -350,7 +350,7 @@ extension Market {
             }
             Spacer(minLength: 12)
             VStack(spacing: 4) {
-                (Text("Mayr").foregroundStyle(Color.muted) + Text("Market").foregroundStyle(Color.accentBlue)).font(type(
+                (Text("Mayr").foregroundColor(Color.muted) + Text("Market").foregroundColor(Color.accentBlue)).font(type(
                     22,
                     800
                 ))

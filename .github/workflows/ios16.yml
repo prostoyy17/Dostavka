@@ -21,7 +21,7 @@ jobs:
         run: |
           command -v xcodegen || brew install xcodegen
           xcodegen generate
-          xcodebuild -scheme MayrMarket -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -scheme MayrMarket -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' build/Build/Products/Debug-iphoneos/MayrMarket.app/Info.plist | grep -x 16.0
       - name: Install iOS 16 runtime and run shopping test
         run: |
