@@ -167,6 +167,8 @@ struct Market: View {
                     self.panel = nil
                 }
                 sheetBody(panel, height: viewport.size.height)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("market-panel")
                     .padding(.bottom, 4).background(Color.surface).clipShape(SheetCorners())
                     .background(alignment: .bottom) {
                         Color.surface.frame(height: 50).offset(y: 48)

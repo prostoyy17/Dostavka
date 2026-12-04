@@ -29,7 +29,6 @@ struct Glyph: View {
     }
     var body: some View {
         Image("icon-" + name).renderingMode(.template).resizable().scaledToFit().frame(width: size, height: size)
-            .accessibilityHidden(true)
     }
 }
 struct CategoryImage: View {
