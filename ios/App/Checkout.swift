@@ -37,7 +37,7 @@ struct AddressFields: View {
                 .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.line))
             (Text("Фото дома или входа  ")
                 .font(type(14, 700)) + Text(photosLocked ? "из адреса доставки" : "до 3 фото, по желанию").font(type(12))
-                .foregroundStyle(Color.muted)).padding(
+                .foregroundColor(Color.muted)).padding(
                 .top,
                 8
             )
