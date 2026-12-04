@@ -7,7 +7,9 @@ final class Walkthrough: XCTestCase {
         app.launchArguments += ["-RecordShopping", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
         app.launch()
         func tap(_ label: String) {
-            let button = app.buttons[label].firstMatch
+            let panel = app.descendants(matching: .any)["market-panel"].firstMatch
+            let modalButton = panel.buttons[label].firstMatch
+            let button = panel.exists && modalButton.exists ? modalButton : app.buttons[label].firstMatch
             XCTAssertTrue(button.waitForExistence(timeout: 15), "\(label)\n\(button.exists ? "" : app.debugDescription)")
             button.tap()
             Thread.sleep(forTimeInterval: 1)
