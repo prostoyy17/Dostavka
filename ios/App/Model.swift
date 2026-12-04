@@ -43,11 +43,11 @@ func openAt(_ d: Date) -> Bool {
 func phoneDigits(_ s: String) -> String {
     String(s.filter(\.isNumber).suffix(10))
 }
-@MainActor @Observable final class Shop {
-    var catalog: Catalogue
+@MainActor final class Shop: ObservableObject {
+    @Published var catalog: Catalogue
     var byID: [Int: Item]
     var departments: [String: Department]
-    var memory: Memory {
+    @Published var memory: Memory {
         didSet {
             if let data = try? JSONEncoder().encode(memory) {
                 try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
@@ -56,7 +56,7 @@ func phoneDigits(_ s: String) -> String {
     }
     let file = URL.documentsDirectory.appending(path: "native-market.json")
     var recs: [Item]
-    var digest: String
+    @Published var digest: String
     nonisolated static func startupCatalog() throws -> LiveCatalog.Snapshot {
         if let data = try? Data(contentsOf: LiveCatalog.cacheURL),
            let cached = try? JSONDecoder().decode(LiveCatalog.Snapshot.self, from: data) {

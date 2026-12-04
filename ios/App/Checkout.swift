@@ -73,7 +73,7 @@ struct AddressFields: View {
             if !photoError.isEmpty {
                 Text(photoError).foregroundStyle(.red)
             }
-        }.onChange(of: picked) { _, selection in Task {
+        }.onChange(of: picked) { selection in Task {
             for p in selection where address.photos.count < 3 {
                 if let data = try? await p.loadTransferable(type: Data.self), let im = UIImage(data: data),
                    let thumb = await im.byPreparingThumbnail(ofSize: CGSize(
@@ -112,7 +112,8 @@ func addressError(_ a: Address) -> String? {
     return nil
 }
 struct AddressPage: View {
-    let shop: Shop, back: () -> Void
+    @ObservedObject var shop: Shop
+    let back: () -> Void
     @State var a: Address
     @State var error = ""
     init(shop: Shop, back: @escaping () -> Void) {
@@ -145,7 +146,8 @@ struct AddressPage: View {
     }
 }
 struct LoginPage: View {
-    let shop: Shop, back: () -> Void
+    @ObservedObject var shop: Shop
+    let back: () -> Void
     @State var register = false
     @State var name = ""
     @State var phone = ""
@@ -226,7 +228,8 @@ private func deliveryRange(_ now: Date = Date()) -> ClosedRange<Date> {
     return first ... start.addingTimeInterval(49 * 3600 - 60)
 }
 struct Checkout: View {
-    let shop: Shop, back: () -> Void, finished: (String) -> Void
+    @ObservedObject var shop: Shop
+    let back: () -> Void, finished: (String) -> Void
     @State var a: Address
     @State var scheduled: Bool
     @State var time: Date

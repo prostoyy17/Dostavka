@@ -26,7 +26,7 @@ struct Market: View {
         }
     }
 
-    let shop: Shop
+    @ObservedObject var shop: Shop
     @State var page = Page.catalog
     @State var panel: Panel?
     @State var category = "all"
@@ -111,6 +111,7 @@ struct Market: View {
         } ?? "Все магазины"
     }
     var body: some View {
+        GeometryReader { viewport in
         ZStack(alignment: .bottom) {
             (page == .checkout ? Color.surface : Color.paper).ignoresSafeArea()
             Group {
@@ -165,16 +166,14 @@ struct Market: View {
                 Color.black.opacity(0.49).ignoresSafeArea().onTapGesture {
                     self.panel = nil
                 }
-                sheetBody(panel)
-                    .padding(.bottom, 4).background(Color.surface).clipShape(UnevenRoundedRectangle(
-                        topLeadingRadius: 28,
-                        topTrailingRadius: 28
-                    ))
+                sheetBody(panel, height: viewport.size.height)
+                    .padding(.bottom, 4).background(Color.surface).clipShape(SheetCorners())
                     .background(alignment: .bottom) {
                         Color.surface.frame(height: 50).offset(y: 48)
                     }
                     .transition(.move(edge: .bottom))
             }
+        }
         }.font(type(15)).foregroundStyle(Color.ink).buttonStyle(.plain)
             .preferredColorScheme(dark ? .dark : .light)
             .animation(.easeOut(duration: 0.2), value: panel)
@@ -189,7 +188,7 @@ struct Market: View {
             .task {
                 await shop.refresh()
             }
-            .onChange(of: shop.digest) { _, _ in
+            .onChange(of: shop.digest) { _ in
                 categoryRows = [:]
                 for p in shop.catalog.items where !p.photo.isEmpty && (categoryRows[p.cat]?.count ?? 0) < 12 {
                     categoryRows[p.cat, default: []].append(p)
@@ -197,7 +196,7 @@ struct Market: View {
                 updateScope()
             }
             .task(id: currentScope) { try? await searchEngine.prepare(currentScope, shop.catalog) }
-            .onChange(of: query) { _, _ in
+            .onChange(of: query) { _ in
                 if page == .search { suggestions = SearchSuggestions(); resolvedTerm = nil }
             }
     }
