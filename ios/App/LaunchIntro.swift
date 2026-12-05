@@ -6,50 +6,65 @@ struct LaunchIntro: View {
     @State private var attempt = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showing = true
-    @State private var unfolded = false
+    @State private var leaving = false
+    @State private var started: TimeInterval?
+    @State private var filmFinished = false
+
+    // The simulator film runs this same scene slowly so recording can sample fast movement.
+    private var filming: Bool {
+        #if DEBUG && targetEnvironment(simulator)
+        return ProcessInfo.processInfo.arguments.contains("-CaptureIntro")
+        #else
+        return false
+        #endif
+    }
+    private var speedScale: Double { filming ? 5 : 1 }
 
     var body: some View {
         ZStack {
-            if let shop { Market(shop: shop).accessibilityHidden(showing) }
+            if let shop { Market(shop: shop).accessibilityHidden(showing).allowsHitTesting(!showing) }
             if showing {
-                ZStack {
-                    LinearGradient(colors: [Color(hex: "001746"), Color(hex: "073BC2")],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
-                    ForEach(0..<3) { i in
-                        RoundedRectangle(cornerRadius: 44)
-                            .stroke(.white.opacity(0.22 - Double(i) * 0.05), lineWidth: 1.5)
-                            .frame(width: 146, height: 146)
-                            .scaleEffect(unfolded ? CGFloat(i + 2) * 1.45 : 0.65)
-                            .rotationEffect(.degrees(unfolded ? Double(i * 15 + 8) : -16))
-                    }
-                    VStack(spacing: 16) {
-                        Image("LaunchMark").resizable().frame(width: 76, height: 76)
-                            .clipShape(RoundedRectangle(cornerRadius: 22))
-                            .shadow(color: .black.opacity(0.2), radius: 18, y: 8)
-                        Text("MayrMarket").font(.system(size: 28, weight: .heavy, design: .rounded)).foregroundStyle(.white)
-                        if failed {
-                            Text("Не удалось открыть каталог").foregroundStyle(.white)
-                            Button("Повторить") { attempt += 1 }.buttonStyle(.borderedProminent)
-                        }
-                    }.scaleEffect(unfolded || reduceMotion ? 1 : 0.90)
-                }.transition(.opacity)
+                TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion || failed || leaving)) { _ in
+                    let t = started.map { (ProcessInfo.processInfo.systemUptime - $0) / speedScale } ?? 0
+                    LaunchArtwork(time: reduceMotion || failed || leaving ? 2 : t)
+                }
+                .ignoresSafeArea()
+                .offset(y: leaving && !reduceMotion ? -14 : 0)
+                .opacity(leaving ? 0 : 1)
+                if failed {
+                    VStack(spacing: 10) {
+                        Text("Не удалось открыть каталог")
+                        Button("Повторить") { attempt += 1 }
+                    }.foregroundStyle(.white).offset(y: 100)
+                }
             }
-        }.task(id: attempt) {
+            if filming && started == nil { Color.green.ignoresSafeArea() }
+            if filming && filmFinished { Color.pink.ignoresSafeArea() }
+        }
+        .statusBarHidden(showing)
+        .task(id: attempt) {
             guard showing else { return }
             failed = false
             let loading = Task.detached(priority: .userInitiated) { try Shop.startupCatalog() }
-            // Present the initial frame before unfolding the rings.
-            try? await Task.sleep(for: .milliseconds(90))
-            if !reduceMotion {
-                withAnimation(.easeInOut(duration: 1.1)) { unfolded = true }
-            }
-            try? await Task.sleep(for: .milliseconds(reduceMotion ? 100 : 1250))
             do {
+                if filming { try await Task.sleep(for: .seconds(1.2)) }
+                started = ProcessInfo.processInfo.systemUptime
+                try await Task.sleep(for: .seconds((reduceMotion ? 0.12 : 2.05) * speedScale))
                 let snapshot = try await loading.value
-                guard !Task.isCancelled else { return }
+                try Task.checkCancellation()
                 shop = Shop(snapshot: snapshot)
-                withAnimation(.easeOut(duration: 0.28)) { showing = false }
-            } catch { failed = true }
+                // Mount the storefront before revealing it through the branded surface.
+                try await Task.sleep(for: .milliseconds(40))
+                let fade = (reduceMotion ? 0.15 : 0.40) * speedScale
+                withAnimation(.easeInOut(duration: fade)) { leaving = true }
+                try await Task.sleep(for: .seconds(fade))
+                showing = false
+                if filming {
+                    try await Task.sleep(for: .seconds(0.12 * speedScale))
+                    filmFinished = true
+                }
+            } catch is CancellationError { loading.cancel() }
+            catch { failed = true }
         }
     }
 }

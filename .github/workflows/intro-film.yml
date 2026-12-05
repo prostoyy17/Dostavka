@@ -1,0 +1,53 @@
+name: Native intro film
+on:
+  push:
+    branches: [ios/intro-film]
+    paths: ['ios/**', '.github/workflows/intro-film.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/ios/intro-film'
+    runs-on: xcode-27
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: ios
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and install the native app
+        run: |
+          command -v xcodegen || brew install xcodegen
+          command -v ffmpeg || brew install ffmpeg
+          xcodegen generate
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for d in json.load(sys.stdin)["devices"]["com.apple.CoreSimulator.SimRuntime.iOS-27-2"] if d["name"]=="iPhone 18 Pro"))')
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcodebuild -quiet -scheme MayrMarket -destination "id=$device" -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" build/Build/Products/Debug-iphonesimulator/MayrMarket.app
+          xcrun simctl status_bar "$device" override --time 09:41
+      - name: Record launch and trim to the intro
+        run: |
+          mkdir -p ../preview/intro
+          xcrun simctl io "$DEVICE" recordVideo --codec=h264 "$RUNNER_TEMP/launch.mp4" &
+          rec=$!
+          trap 'kill -INT "$rec" 2>/dev/null || true' EXIT
+          sleep 2
+          xcrun simctl launch "$DEVICE" ru.mayrmarket.preview -CaptureIntro
+          sleep 25
+          kill -INT "$rec"; wait "$rec" || true
+          trap - EXIT
+          python3 Tools/cut-intro.py "$RUNNER_TEMP/launch.mp4" ../preview/intro/MayrMarket.mp4
+      - name: Publish the intro clip
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add ../preview/intro/MayrMarket.mp4
+          git commit -m "Publish captured native intro film"
+          git push
