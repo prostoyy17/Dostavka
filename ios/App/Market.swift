@@ -1,6 +1,8 @@
 import SwiftUI
 
 @main struct MayrMarket: App {
+    init() { Shop.registerFonts() }
+
     var body: some Scene {
         WindowGroup {
             LaunchIntro().environment(\.locale, Locale(identifier: "ru_RU")).environment(\.timeZone, cityZone)
