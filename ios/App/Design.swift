@@ -46,7 +46,7 @@ struct ProductPhoto: View {
     var body: some View {
         let path = large ? item.large : item.photo
         if !path.isEmpty,
-           let url = URL(string: path, relativeTo: URL(string: "https://prostoyy17.github.io/Dostavka/"))?.absoluteURL {
+           let url = URL(string: path, relativeTo: ServiceConfig.site)?.absoluteURL {
             AsyncImage(url: url) { phase in
                 if let im = phase.image { im.resizable().scaledToFit() }
                 else { CategoryImage(icon: icon).padding(12) }

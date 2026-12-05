@@ -7,8 +7,8 @@ function createRecommendations(storage) {
     entry.at = now;
   }
   let collective = storage.get('categoryTrends', {});
-  const endpoint = 'https://mayrmarket-order-test.zanyburl3.chatgpt.site/category-interest';
-  const online = location.origin === 'https://prostoyy17.github.io';
+  const endpoint = window.MAYR_DEPLOYMENT?.api + '/category-interest';
+  const online = window.MAYR_DEPLOYMENT?.vps || location.origin === 'https://prostoyy17.github.io';
   let pending = {}, timer;
   if (online) {
     fetch(endpoint, {credentials:'omit', signal:AbortSignal.timeout(4500)})

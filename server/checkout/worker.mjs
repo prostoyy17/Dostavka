@@ -37,7 +37,7 @@ const categories = new Set('veg milk meat bread ready frozen grocery canned tea 
 const weekMs = 7 * 86400000;
 async function community(req, env) {
   const origin = req.headers.get('Origin');
-  if (origin !== 'https://prostoyy17.github.io') return new Response(null, {status:403});
+  if (origin !== (env.STORE_ORIGIN || 'https://prostoyy17.github.io')) return new Response(null, {status:403});
   const headers = {'Access-Control-Allow-Origin':origin, 'Vary':'Origin'};
   const week = Math.floor(Date.now() / weekMs);
   const key = w => 'category-interest/week-' + w;

@@ -19,3 +19,10 @@ ios/output/
 ios/attachments/
 ios/*.xcodeproj/
 ios/*.xcresult/
+
+# Local deployment secrets and database backups
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*

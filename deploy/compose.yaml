@@ -1,0 +1,45 @@
+name: mayrmarket
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: web
+      args:
+        STORE_HOST: ${STORE_HOST:?Set STORE_HOST}
+    environment:
+      STORE_HOST: ${STORE_HOST:?Set STORE_HOST}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - tls:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: api
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?Set TELEGRAM_BOT_TOKEN}
+      CHAT_IDS: ${CHAT_IDS:?Set two CHAT_IDS}
+      STORE_ORIGIN: https://${STORE_HOST:?Set STORE_HOST}
+      BIND_ADDRESS: 0.0.0.0
+    volumes:
+      - orders:/var/lib/mayr
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+volumes:
+  orders:
+  tls:
+  caddy_config:

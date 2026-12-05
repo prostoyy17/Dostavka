@@ -1,0 +1,7 @@
+.git
+.github
+ios
+preview
+.env*
+**/.env*
+**/*.sqlite*

@@ -145,7 +145,7 @@ extension Market {
                 if let r = shop.memory.orders.first(where: {
                     $0.id == id
                 }) {
-                    Text("Заказ №\(id) отправлен").font(type(24, 800))
+                    Text("Заказ №\(id) принят").font(type(24, 800))
                     Text("Продавец проверит наличие и свяжется с вами.")
                     pair("Адрес", r.address)
                     pair("Оплата", r.pay)
@@ -385,7 +385,7 @@ extension Market {
                     700
                 ))
                 Text(r.address)
-                pair("Отправлен продавцу", rub(Double(r.total)))
+                pair("Сумма заказа", rub(Double(r.total)))
                 HStack { Button("Подробнее") {
                     panel = .receipt(r.id)
                 }

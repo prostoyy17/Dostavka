@@ -2,7 +2,7 @@
 // Данные: data/catalog.js (товары), js/config.js (доставка), js/icons.js (иконки).
 (() => {
 'use strict';
-const BUILD = '1795760451';
+const BUILD = '1796472486';
 if (window.APP_BUILD !== BUILD || !document.getElementById('page')) {
   const u = new URL(location.href);
   if (u.searchParams.get('b') !== BUILD) { u.searchParams.set('b', BUILD); location.replace(u.toString()); }
@@ -663,7 +663,7 @@ const STEPS_PICKUP = [['clip', 'Принят'], ['bag', 'Собираем'], ['s
 const payLabel = p => ({ card: 'Картой онлайн', sbp: 'СБП', 'courier-card': 'Картой при получении', cash: 'Наличными' })[p] || p;
 
 function orderStage(o) {
-  if (o.via === 'wa' || o.via === 'tg') return 3;   // статус знает продавец в WhatsApp, на сайте не выдумываем
+  if (['wa','tg','server'].includes(o.via)) return 3;   // статус знает продавец в WhatsApp, на сайте не выдумываем
   if (o.slot && o.slot !== 'asap') {
     const start = new Date(o.slot).getTime() - 30 * 60e3;
     if (Date.now() < start) return 0;
@@ -689,13 +689,13 @@ function renderOrders() {
       return `<div class="order">
         <div class="order__head">
           <div><div class="order__num">№${o.id} · ${pt.city}</div><div class="order__date">${new Date(o.createdAt).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} · ${o.mode === 'pickup' ? 'самовывоз' : esc(o.address)}</div></div>
-          <span class="order__status ${st === 3 ? 'done' : ''}">${o.via === 'tg' ? 'Отправлен продавцу' : o.via === 'wa' ? 'Через WhatsApp' : steps[st][1]}</span>
+          <span class="order__status ${st === 3 ? 'done' : ''}">${o.via === 'server' ? 'Принят магазином' : o.via === 'tg' ? 'Отправлен продавцу' : o.via === 'wa' ? 'Через WhatsApp' : steps[st][1]}</span>
         </div>
         <div class="order__icons">${o.items.slice(0, 7).map(i => byId[i.id] ? `<span style="background:${byId[i.id].img ? '#fff' : catById[byId[i.id].cat].color}">${pic(byId[i.id])}</span>` : '').join('')}${o.items.length > 7 ? `<em>+${o.items.length - 7}</em>` : ''}</div>
         <div class="order__foot">
           <span class="order__sum">${rub(o.total)}</span>
           <span class="order__btns">
-            <button class="btn btn--ghost btn--sm" data-track="${o.id}">${o.via === 'wa' || o.via === 'tg' ? 'Подробнее' : 'Статус'}</button>
+            <button class="btn btn--ghost btn--sm" data-track="${o.id}">${['wa','tg','server'].includes(o.via) ? 'Подробнее' : 'Статус'}</button>
             <button class="btn btn--primary btn--sm" data-repeat="${o.id}">Повторить</button>
           </span>
         </div>
@@ -801,7 +801,7 @@ function cartHTML() {
         <div class="totals__row totals__row--total"><span>Итого</span><b>${rub(t.total)}</b></div>
       </div>
       ${!t.minOk ? `<div class="warn-box">Минимальный заказ ${rub(t.pt.minOrder)}, не хватает ${rub(t.pt.minOrder - t.subtotal)}</div>` : ''}
-      <button class="btn btn--primary btn--block btn--between" data-action="checkout" ${t.minOk && t.okLines.length ? '' : 'disabled'}><span>Оформить</span><span>${rub(t.total)}</span></button>
+      <button class="btn btn--primary btn--block btn--between" data-action="checkout" ${t.minOk && t.okLines.length && t.lines.length === t.okLines.length ? '' : 'disabled'}><span>Оформить</span><span>${rub(t.total)}</span></button>
     </div>
   </div>`;
 }
@@ -872,7 +872,7 @@ let sendingOrder = false;
 function openCheckout(selectedPhotos = [], timeChoice = null) {
   if (state.route !== 'checkout') { location.hash = '#/checkout'; return; }
   const t = totals();
-  if (!t.minOk || !t.okLines.length) { location.hash = '#/cart'; return; }
+  if (!t.minOk || !t.okLines.length || t.lines.length !== t.okLines.length) { location.hash = '#/cart'; return; }
   const availableNow = isOpen(t.pt);
   const { first, last } = deliveryWindow(t.pt);
   let scheduled = !availableNow || Boolean(timeChoice?.scheduled);
@@ -1115,11 +1115,8 @@ function maskPhone(v) {
   return out;
 }
 
-function orderMessage(o, f, t) {
-  const L = [], line = '━━━━━━━━━━━━━━';
-  const kg = t.okLines.some(l => l.p.kg);
-  L.push(`🛒 *ЗАКАЗ №${o.id}*`);
-  L.push(line);
+function orderContact(o, f) {
+  const L = [];
   L.push('👤 *КЛИЕНТ*');
   L.push(f.name.trim());
   L.push(`📞 ${f.phone}`);
@@ -1142,6 +1139,13 @@ function orderMessage(o, f, t) {
   L.push(`🕐 *Время:* ${slot}`);
   L.push(`💳 *Оплата:* ${payLabel(f.pay)}${f.pay === 'cash' && f.change ? `, сдача с ${f.change} ₽` : ''}`);
   L.push(`🔁 *Нет товара:* ${({ call: 'позвонить и согласовать', similar: 'заменить на похожий', remove: 'убрать из заказа' })[f.replace] || 'позвонить'}`);
+  return L.join('\n');
+}
+
+function orderMessage(o, f, t) {
+  const line = '━━━━━━━━━━━━━━';
+  const kg = t.okLines.some(l => l.p.kg);
+  const L = [`🛒 *ЗАКАЗ №${o.id}*`, line, orderContact(o, f)];
   L.push(line);
   L.push(`📦 *ТОВАРЫ — ${t.okLines.length} поз.*`);
   L.push('');
@@ -1192,7 +1196,7 @@ async function orderCardImage(order, lines) {
 }
 async function placeOrder(f, addressPhotos, photos) {
   const t = totals();
-  if (!t.minOk || !t.okLines.length) { location.hash = '#/cart'; return; }
+  if (!t.minOk || !t.okLines.length || t.lines.length !== t.okLines.length) { location.hash = '#/cart'; return; }
   const createdAt = Date.now();
   let id;
   const order = {
@@ -1224,15 +1228,25 @@ async function placeOrder(f, addressPhotos, photos) {
   btn.disabled = true;
   status.textContent = 'Отправляем заказ…';
   try {
-    const allocation = await fetch('https://mayrmarket-order-test.zanyburl3.chatgpt.site/order-number', {method:'POST', signal:AbortSignal.timeout(15000)});
+    const vps = window.MAYR_DEPLOYMENT.vps;
+    const draft = {items:order.items.map(({id,qty,price})=>({id,qty,price})), tip:f.pickup?0:f.tip, pickup:!!f.pickup, total:order.total};
+    const pictures = photos.length ? await Promise.all(photos.map(shrinkPhoto)) : addressPhotos;
+    const contact = orderContact(order, f);
+    let intent;
+    if (vps) {
+      const fingerprint = await sha256(JSON.stringify([window.MAYR_DEPLOYMENT.api,contact,draft,pictures]));
+      const pending = LS.get('checkoutIntent', {});
+      intent = pending?.fingerprint === fingerprint ? pending.key : crypto.randomUUID();
+      LS.set('checkoutIntent',{fingerprint,key:intent});
+    }
+    const allocation = await fetch(window.MAYR_DEPLOYMENT.api + '/order-number', {method:'POST', body:intent, signal:AbortSignal.timeout(15000)});
     if (!allocation.ok) throw new Error('Не удалось получить номер заказа. Попробуйте ещё раз.');
     id = (await allocation.json()).number;
-    if (!/^(?:[1-9]\d{5}|[1-9]\d{7})$/.test(id)) throw new Error('Не удалось получить номер заказа.');
+    if (typeof id !== 'string' || !(vps ? /^(?:[1-9]\d{6}|V\d+)$/ : /^(?:[1-9]\d{5}|[1-9]\d{7})$/).test(id)) throw new Error('Не удалось получить номер заказа.');
     order.id = id;
     order.text = orderMessage(order, f, t);
     const card = await orderCardImage(order, t.okLines);
     if (!card) throw new Error('Не удалось собрать карточку товаров.');
-    const pictures = photos.length ? await Promise.all(photos.map(shrinkPhoto)) : addressPhotos;
     const files = [card];
     for (const [i, picture] of pictures.entries()) {
       if (!picture || !picture.startsWith('data:image/')) throw new Error('Не удалось прочитать фото входа.');
@@ -1241,12 +1255,17 @@ async function placeOrder(f, addressPhotos, photos) {
     }
     const form = new FormData();
     form.set('message', order.text);
+    if (vps) {
+      form.set('draft',JSON.stringify(draft)); form.set('intent',intent);
+      form.set('number',id); form.set('details',contact);
+    }
     for (const file of files) form.append('photo', file);
-    const response = await fetch('https://mayrmarket-order-test.zanyburl3.chatgpt.site/orders', {method:'POST', body:form, signal:AbortSignal.timeout(100000)});
-    const received = response.ok ? (await response.json()).received : 0;
-    if (!received) throw new Error('Не удалось подтвердить отправку заказа.');
-    order.via = 'tg';
+    const response = await fetch(window.MAYR_DEPLOYMENT.api + '/orders', {method:'POST', body:form, signal:AbortSignal.timeout(100000)});
+    const result = await response.json();
+    if (!response.ok || !(vps ? result.accepted === true && result.number === id : result.received > 0)) throw new Error(result.error || 'Не удалось подтвердить отправку заказа.');
+    order.via = vps ? 'server' : 'tg';
     finish();
+    if (vps) LS.set('checkoutIntent', null);
     setTimeout(() => openTracking(order.id), 60);
   } catch (error) { status.textContent = error.message; }
   finally { sendingOrder = false; btn.disabled = false; }
@@ -1277,15 +1296,15 @@ let trackTimer = null;
 function openTracking(id) {
   const o = state.orders.find(x => x.id === id);
   if (!o) return;
-  if (o.via === 'tg') {
+  if (o.via === 'tg' || o.via === 'server') {
     const m = $('#modal');
     m.className = 'modal show';
     m.innerHTML = `
       <button class="close-x" data-close aria-label="Закрыть">${svgI('x', 18)}</button>
       <div class="success">
         <span class="success__icon">${svgI('check', 56)}</span>
-        <h2>Заказ №${o.id} отправлен</h2>
-        <p>Продавец уже получил заказ. Он проверит наличие и свяжется с вами${o.pay === 'sbp' ? ' — оплата по СБП при получении' : ''}.</p>
+        <h2>Заказ №${o.id} ${o.via === 'server' ? 'принят' : 'отправлен'}</h2>
+        <p>Продавец проверит наличие и свяжется с вами${o.pay === 'sbp' ? ' — оплата по СБП при получении' : ''}.</p>
         <div class="totals" style="margin-top:14px;text-align:left">
           <div class="totals__row"><span>Адрес</span><b>${esc(o.address)}</b></div>
           <div class="totals__row"><span>Оплата</span><b>${payLabel(o.pay)}</b></div>
