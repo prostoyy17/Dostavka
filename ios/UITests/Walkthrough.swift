@@ -6,11 +6,10 @@ final class Walkthrough: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-RecordShopping", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
         app.launch()
-        func tap(_ label: String) {
-            let panel = app.descendants(matching: .any)["market-panel"].firstMatch
-            let modalButton = panel.buttons[label].firstMatch
-            let button = panel.exists && modalButton.exists ? modalButton : app.buttons[label].firstMatch
-            XCTAssertTrue(button.waitForExistence(timeout: 15), "\(label)\n\(button.exists ? "" : app.debugDescription)")
+        func tap(_ label: String, inPanel: Bool = false) {
+            let buttons = inPanel ? app.descendants(matching: .any)["market-panel"].firstMatch.buttons : app.buttons
+            let button = buttons[label].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 15), "Кнопка не найдена: \(label)")
             button.tap()
             Thread.sleep(forTimeInterval: 1)
         }
@@ -26,7 +25,7 @@ final class Walkthrough: XCTestCase {
         capture("01-home")
         tap("stores")
         capture("02-stores")
-        tap("store-1")
+        tap("store-1", inPanel: true)
         tap("open-search")
         let searchField = app.textFields["Найти товар"]
         XCTAssertTrue(searchField.waitForExistence(timeout: 5))
@@ -46,7 +45,7 @@ final class Walkthrough: XCTestCase {
         searchField.typeText("2")
         tap("submit-2")
         tap("Популярные")
-        tap("Сначала дешевле")
+        tap("Сначала дешевле", inPanel: true)
         capture("12-search")
         tap("Назад")
         tap("Очистить поиск")
@@ -60,22 +59,22 @@ final class Walkthrough: XCTestCase {
         tap("Назад")
         tap("Отмена")
         tap("stores")
-        tap("store-0")
+        tap("store-0", inPanel: true)
         tap("cat-veg")
         tap("Фильтры")
-        tap("Весовые товары")
-        tap("Закрыть")
+        tap("Весовые товары", inPanel: true)
+        tap("Закрыть", inPanel: true)
         tap("Популярные")
-        tap("Популярные")
+        tap("Популярные", inPanel: true)
         tap("open-2")
         capture("03-item")
         let save = app.buttons["save-product"]
         for _ in 0..<3 where !save.isHittable { app.scrollViews.firstMatch.swipeUp() }
-        tap("save-product")
-        tap("add-2")
-        tap("Меньше")
-        tap("add-2")
-        tap("Закрыть")
+        tap("save-product", inPanel: true)
+        tap("add-2", inPanel: true)
+        tap("Меньше", inPanel: true)
+        tap("add-2", inPanel: true)
+        tap("Закрыть", inPanel: true)
         tap("tab-favorites")
         capture("04-favorites")
         tap("tab-account")
@@ -109,7 +108,7 @@ final class Walkthrough: XCTestCase {
             app.swipeUp()
         }
         tap("send-order")
-        tap("Продолжить")
+        tap("Продолжить", inPanel: true)
         capture("11-orders")
     }
 }

@@ -78,7 +78,7 @@ enum LiveCatalog {
         return Snapshot(digest: hash, catalog: Catalogue(items: items, categories: departments, stores: stores))
     }
     private static func download(_ name: String) async throws -> Data {
-        var request = URLRequest(url: URL(string: "https://prostoyy17.github.io/Dostavka/data/" + name + ".js")!)
+        var request = URLRequest(url: ServiceConfig.site.appendingPathComponent("data/" + name + ".js"))
         request.cachePolicy = .reloadRevalidatingCacheData
         request.timeoutInterval = 20
         let (data, meta) = try await URLSession.shared.data(for: request)

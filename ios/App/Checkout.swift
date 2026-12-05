@@ -431,15 +431,7 @@ struct Checkout: View {
         }
         sending = true
         defer { sending = false }
-        let id: String
-        do {
-            id = try await reserveOrderNumber()
-        } catch {
-            self.error = "Не удалось получить номер заказа. Попробуйте ещё раз."
-            return
-        }
         let fullAddress = a.street + (a.flat ? ", кв. " + a.apt : "")
-        let receipt = Receipt(id: id, at: Date(), lines: lines, total: shop.total, address: fullAddress, pay: pay)
         let delivery = scheduled ? time.formatted(Date.FormatStyle(
             date: .abbreviated,
             time: .shortened,
@@ -459,21 +451,50 @@ struct Checkout: View {
         let products = lines.map {
             "\($0.item.name) · \(shop.storeName($0.item)) · \(amount($0.quantity, $0.item.kg)) × \(rub($0.item.price)) = \(rub(Double($0.sum)))"
         }.joined(separator: "\n")
-        let message = "🛒 *ЗАКАЗ №\(id)*\n\(a.name)\n\(a.phone)\n\(details)\nВремя: \(delivery)\nОплата: \(pay) \(pay == "Наличными" ? change : "")\nНет товара: \(replacement)\n\(products)\nДоставка: \(rub(Double(shop.fee)))\nИтого: \(rub(Double(shop.total)))"
+        let contact = [a.name, a.phone, details, "Время: " + delivery, "Оплата: " + pay + (pay == "Наличными" ? " " + change : ""), "Нет товара: " + replacement].joined(separator: "\n")
+        let total = shop.total
+        let fee = shop.fee
+        let photos = a.photos
+        let draft: [String:Any] = ["items": lines.map { ["id":"p" + String($0.id),"qty":$0.quantity,"price":$0.item.price] as [String:Any] }, "total":total, "tip":0, "pickup":false]
+        guard let draftData = try? JSONSerialization.data(withJSONObject: draft, options: .sortedKeys) else {
+            error = "Не удалось подготовить заказ."; return
+        }
+        var digest = SHA256()
+        digest.update(data: Data((ServiceConfig.api.absoluteString + contact).utf8))
+        digest.update(data: draftData)
+        for photo in photos { digest.update(data: photo) }
+        let fingerprint = Data(digest.finalize()).base64EncodedString()
+        let defaults = UserDefaults.standard
+        let previous = defaults.dictionary(forKey: "checkoutIntent") as? [String:String]
+        let intent = previous?["fingerprint"] == fingerprint ? (previous?["key"] ?? UUID().uuidString) : UUID().uuidString
+        if ServiceConfig.vps { defaults.set(["fingerprint":fingerprint,"key":intent],forKey:"checkoutIntent") }
+        let id: String
         do {
-            try await transmitOrder(receipt, message: message, photos: a.photos)
+            id = try await reserveOrderNumber(intent)
+        } catch {
+            self.error = "Не удалось получить номер заказа. Попробуйте ещё раз."
+            return
+        }
+        let receipt = Receipt(id: id, at: Date(), lines: lines, total: total, address: fullAddress, pay: pay)
+        let message = "🛒 *ЗАКАЗ №\(id)*\n\(a.name)\n\(a.phone)\n\(details)\nВремя: \(delivery)\nОплата: \(pay) \(pay == "Наличными" ? change : "")\nНет товара: \(replacement)\n\(products)\nДоставка: \(rub(Double(fee)))\nИтого: \(rub(Double(total)))"
+        do {
+            try await transmitOrder(receipt, message: message, photos: photos, intent: intent, details: contact, draft: draftData)
             var next = shop.memory
             var address = a
             address.photos = shop.memory.address.photos
             next.address = address
             next.orders.insert(receipt, at: 0)
-            next.cart.removeAll()
+            for line in lines {
+                let remaining = (next.cart[line.id] ?? 0) - line.quantity
+                next.cart[line.id] = remaining > 0 ? remaining : nil
+            }
             shop.memory = next
+            defaults.removeObject(forKey: "checkoutIntent")
             finished(id)
         } catch { self.error = "Не удалось подтвердить отправку заказа. Проверьте подключение." }
     }
 }
-@MainActor private func transmitOrder(_ r: Receipt, message: String, photos: [Data]) async throws {
+@MainActor private func transmitOrder(_ r: Receipt, message: String, photos: [Data], intent: String, details: String, draft: Data) async throws {
     #if DEBUG && targetEnvironment(simulator)
         if ProcessInfo.processInfo.arguments.contains("-RecordShopping") {
             return
@@ -484,7 +505,7 @@ struct Checkout: View {
             group.addTask {
                 guard !l.item.photo.isEmpty, let url = URL(
                     string: l.item.photo,
-                    relativeTo: URL(string: "https://prostoyy17.github.io/Dostavka/")
+                    relativeTo: ServiceConfig.site
                 )?.absoluteURL else { return (l.id, nil) }
                 var request = URLRequest(url: url)
                 request.timeoutInterval = 4
@@ -526,6 +547,11 @@ struct Checkout: View {
         data.append(Data(s.utf8))
     }
     append("--\(boundary)\r\nContent-Disposition: form-data; name=\"message\"\r\n\r\n\(message)\r\n")
+    if ServiceConfig.vps {
+        for (key,value) in [("intent",intent),("number",r.id),("details",details),("draft",String(decoding:draft,as:UTF8.self))] {
+            append("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(key)\"\r\n\r\n\(value)\r\n")
+        }
+    }
     for (i, photo) in ([image] + photos).enumerated() {
         append(
             "--\(boundary)\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"picture-\(i).jpg\"\r\nContent-Type: image/jpeg\r\n\r\n"
@@ -534,28 +560,30 @@ struct Checkout: View {
         append("\r\n")
     }
     append("--\(boundary)--\r\n")
-    var request = URLRequest(url: URL(string: "https://mayrmarket-order-test.zanyburl3.chatgpt.site/ios/orders")!)
+    var request = URLRequest(url: ServiceConfig.api.appendingPathComponent("ios/orders"))
     request.httpMethod = "POST"
     request.setValue("ios", forHTTPHeaderField: "X-Mayr-Client")
     request.setValue("multipart/form-data; boundary=" + boundary, forHTTPHeaderField: "Content-Type")
     let (response, meta) = try await URLSession.shared.upload(for: request, from: data)
     guard let http = meta as? HTTPURLResponse, (200 ..< 300).contains(http.statusCode),
           let receipt = try JSONSerialization.jsonObject(with: response) as? [String: Any],
-          (receipt["received"] as? NSNumber)?.intValue ?? 0 > 0 else { throw URLError(.badServerResponse) }
+          (ServiceConfig.vps ? (receipt["accepted"] as? Bool == true && receipt["number"] as? String == r.id) : ((receipt["received"] as? NSNumber)?.intValue ?? 0) > 0) else { throw URLError(.badServerResponse) }
 }
 
-private func reserveOrderNumber() async throws -> String {
+private func reserveOrderNumber(_ intent: String) async throws -> String {
     #if DEBUG && targetEnvironment(simulator)
     if ProcessInfo.processInfo.arguments.contains("-RecordShopping") { return "100001" }
     #endif
-    var request = URLRequest(url: URL(string: "https://mayrmarket-order-test.zanyburl3.chatgpt.site/ios/order-number")!)
+    var request = URLRequest(url: ServiceConfig.api.appendingPathComponent("ios/order-number"))
     request.httpMethod = "POST"
+    if ServiceConfig.vps { request.httpBody = Data(intent.utf8) }
     request.timeoutInterval = 15
     request.setValue("ios", forHTTPHeaderField: "X-Mayr-Client")
     struct Reservation: Decodable { let number: String }
     let (data, response) = try await URLSession.shared.data(for: request)
     guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
     let number = try JSONDecoder().decode(Reservation.self, from: data).number
-    guard [6, 8].contains(number.count), number.allSatisfy({ $0.isNumber }) else { throw URLError(.cannotParseResponse) }
+    let pattern = ServiceConfig.vps ? #"^(?:[1-9][0-9]{6}|V[0-9]+)$"# : #"^(?:[1-9][0-9]{5}|[1-9][0-9]{7})$"#
+    guard number.range(of:pattern,options:.regularExpression) != nil else { throw URLError(.cannotParseResponse) }
     return number
 }
