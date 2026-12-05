@@ -1,0 +1,38 @@
+name: Storefront and VPS checkout
+on:
+  push:
+    branches: [main]
+    paths: ['server/**', 'deploy/**', 'data/**', 'js/**', 'tests/**', 'index.html', '.github/workflows/server.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checkout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      STORE_HOST: localhost
+      TELEGRAM_BOT_TOKEN: test-only
+      CHAT_IDS: '1,2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/*.test.mjs server/checkout/*.test.mjs
+      - name: Start the isolated checkout stack
+        working-directory: deploy
+        run: docker compose up --build --wait --wait-timeout 100
+      - name: Verify HTTPS, storefront configuration, receipt allocation and backup
+        working-directory: deploy
+        run: |
+          docker compose cp web:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/mayr.crt"
+          export CURL_CA_BUNDLE="$RUNNER_TEMP/mayr.crt"
+          curl --retry 5 --fail https://localhost/api/health | jq -e '.ready == true'
+          curl --fail https://localhost/js/deployment.js | grep -F 'vps:true'
+          curl --fail -H 'Origin: https://localhost' --data '00000000-0000-4000-8000-000000000001' https://localhost/api/order-number | jq -e '.number == "1000000"'
+          docker compose exec -T api node server/vps/admin.mjs backup /var/lib/mayr/smoke.sqlite
+          docker compose exec -T api node -e "const db=new (require('node:sqlite').DatabaseSync)('/var/lib/mayr/smoke.sqlite'); if(db.prepare('SELECT COUNT(*) AS n FROM reservations').get().n !== 1) process.exit(1)"
+      - if: failure()
+        working-directory: deploy
+        run: docker compose logs --tail 50
