@@ -971,19 +971,31 @@ body.sticky-header .layout { padding-top: 16px; }
 .query-list { margin-top: 12px; background: var(--surface); border-radius: 18px; padding: 0 14px; }
 .query-list button { display: block; width: 100%; text-align: left; min-height: 46px; background: transparent; color: inherit; }
 .query-list button + button { border-top: 1px solid var(--line); }
+@font-face {
+  font-family: 'Launch Onest'; font-style: normal; font-weight: 700;
+  src: url('../assets/brand/intro-onest.ttf') format('truetype'); font-display: swap;
+}
 .launch-brand {
   position: fixed; inset: 0; z-index: 9999; overflow: hidden; touch-action: none;
-  background: linear-gradient(145deg, #06194e, #0736a7, #234edd);
+  background: linear-gradient(145deg, #071231, #122d73, #081a47);
 }
 .launch-glow {
-  position: absolute; width: 220vw; height: 220vw; left: calc(18% - 110vw); top: calc(40% - 110vw);
-  background: radial-gradient(closest-side, rgba(52,122,255,.76), transparent);
+  position: absolute; width: 164vmin; height: 164vmin; left: calc(35% - 82vmin); top: calc(50% - 82vmin);
+  opacity: 0; background: radial-gradient(closest-side, rgba(67,111,255,.64), transparent);
 }
 .launch-mark, .launch-name { position: absolute; top: 49%; left: 50%; }
-.launch-mark { width: 100px; height: 86px; transform: translate(-50%, -50%) scale(12); }
+.launch-mark {
+  width: 100px; height: 100px; opacity: .06; transform: translate(-50%, -50%);
+  filter: drop-shadow(0 7px 12px rgba(0,0,0,.24));
+}
+.launch-mark img { width: 100%; height: 100%; display: block; }
+.launch-mark i {
+  position: absolute; inset: -30% 32%; background: linear-gradient(90deg, transparent, #ffffff47, transparent);
+}
+.launch-mark { overflow: hidden; border-radius: 23%; }
 .launch-name {
-  color: #fff; font: 700 min(9.74vw, 5.85vh, 44.84px)/1.2 ui-rounded, system-ui, sans-serif;
-  letter-spacing: -.047em; white-space: nowrap; clip-path: inset(0 100% 0 0);
+  color: #fff; font: 700 min(9.23vw, 5.54vh, 42.48px)/1.2 'Launch Onest', var(--font);
+  letter-spacing: -.031em; white-space: nowrap; clip-path: inset(0 100% 0 0);
 }
 @media (prefers-reduced-motion: reduce) { .launch-brand { display: none; } }
 .loc__title { background: transparent; color: inherit; padding: 0; }

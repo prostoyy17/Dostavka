@@ -69,12 +69,15 @@ func phoneDigits(_ s: String) -> String {
         return LiveCatalog.Snapshot(digest: "cd853e38528981f77db2dd90b8c9454aa87b3809d4af6cbc6f66a651993f89ea", catalog: bundled)
     }
 
-    init(snapshot: LiveCatalog.Snapshot) {
+    static func registerFonts() {
         for w in [400, 500, 600, 700, 800] {
             if let u = Bundle.main.url(forResource: "Onest\(w)", withExtension: "ttf") {
                 CTFontManagerRegisterFontsForURL(u as CFURL, .process, nil)
             }
         }
+    }
+
+    init(snapshot: LiveCatalog.Snapshot) {
         let source = snapshot.catalog
         let catalog = Catalogue(items: source.items.filter { !$0.photo.isEmpty }, categories: source.categories, stores: source.stores)
         digest = snapshot.digest
