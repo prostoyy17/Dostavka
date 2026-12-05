@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 
 export function openStore(path) {
   const db = new DatabaseSync(path);
-  db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;
+  db.exec(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;
     CREATE TABLE IF NOT EXISTS reservations (
       id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL UNIQUE);
     CREATE TABLE IF NOT EXISTS orders (
@@ -43,7 +43,7 @@ export function openStore(path) {
       db.prepare('INSERT INTO orders VALUES(?,?,?,?,?)').run(row.id, message, signature, JSON.stringify(draft), Date.now());
       for (const {id,qty} of draft.items) db.prepare('INSERT INTO order_lines VALUES(?,?,?)').run(row.id,id,qty);
       files.forEach((bytes,i)=>db.prepare('INSERT INTO photos VALUES(?,?,?)').run(row.id,i,bytes));
-      chats.forEach(chat=>db.prepare('INSERT INTO deliveries(id,chat) VALUES(?,?)').run(row.id,chat));
+      chats.forEach(chat=>db.prepare('INSERT INTO deliveries(id,chat,due) VALUES(?,?,?)').run(row.id,chat,Date.now()));
       return true;
     });
   }

@@ -82,6 +82,15 @@ test('recipient acknowledgements, rate limits and uncertain delivery survive ind
     store.db.exec("UPDATE deliveries SET due=0 WHERE chat='2'");
     await worker.tick(); await worker.tick();
     assert.equal(status('2').status,'done');
+    store.db.prepare("UPDATE deliveries SET status='pending',due=0 WHERE chat='1'").run();
+    const disconnected = startDelivery(store.db,'test', async()=>{
+      throw new TypeError('fetch failed',{cause:{code:'ECONNREFUSED'}});
+    });
+    disconnected.stop();
+    await disconnected.tick();
+    assert.equal(status('1').step,1);
+    assert.equal(status('1').status,'pending');
+    assert.ok(status('1').due>Date.now());
     assert.equal(calls.filter(([id,method])=>id==='1' && method==='sendPhoto').length,1);
   } finally {store.db.close();}
 });

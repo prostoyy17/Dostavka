@@ -1,3 +1,6 @@
+// Only retry transport failures known to happen before Telegram could receive the request.
+const beforeConnection = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH', 'UND_ERR_CONNECT_TIMEOUT']);
+
 // Persist the album and each subsequent text acknowledgement separately per recipient.
 export function startDelivery(db, token, send = fetch) {
   db.exec("UPDATE deliveries SET status='review' WHERE status='sending'");
@@ -17,7 +20,10 @@ export function startDelivery(db, token, send = fetch) {
         method=photos.length===1 ? 'sendPhoto' : 'sendMediaGroup';
         if (photos.length>1) form.set('media',JSON.stringify(photos.map((_,i)=>({type:'photo',media:'attach://p'+i}))));
         photos.forEach(({jpeg},i)=>form.set(photos.length===1?'photo':'p'+i,new Blob([jpeg],{type:'image/jpeg'}),'photo.jpg'));
-      } else form.set('text',chunks[job.step-1]);
+      } else {
+        form.set('text',chunks[job.step-1]);
+        form.set('link_preview_options',JSON.stringify({is_disabled:true}));
+      }
       db.prepare("UPDATE deliveries SET status='sending' WHERE id=? AND chat=?").run(job.id,job.chat);
       let status='review', delay=0, step=job.step;
       try {
@@ -30,7 +36,13 @@ export function startDelivery(db, token, send = fetch) {
           status='pending';
           delay=Math.max(1,Number(result.parameters?.retry_after)||60)*1000;
         }
-      } catch {} // A lost acknowledgement can mean Telegram already sent the message.
+      } catch (error) {
+        // Once connected, losing the reply can mean Telegram already delivered this step.
+        if (beforeConnection.has(error?.cause?.code)) {
+          status='pending';
+          delay=Math.min(300, 2 ** Math.min(job.attempts+1, 9))*1000;
+        }
+      }
       db.prepare('UPDATE deliveries SET status=?,step=?,due=?,attempts=attempts+1 WHERE id=? AND chat=?')
         .run(status,step,Date.now()+delay,job.id,job.chat);
       if (status==='review') console.error('Telegram acknowledgement needs review for internal order',job.id,'step',step);
