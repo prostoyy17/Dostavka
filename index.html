@@ -65,13 +65,13 @@
         const rise = phase(t, -.08, .95), settle = phase(t, .88, 1.78);
         const title = phase(t, 1.01, 1.83), glint = phase(t, .08, 1.32);
         const size = unit * (114 + 12 * rise - 62 * settle);
-        mark.style.transform = `translate(${-104 * unit * settle}px, ${20 * unit * (1 - rise)}px) translate(-50%, -50%) scale(${size / 100})`;
+        mark.style.transform = `translate(${-116 * unit * settle}px, ${20 * unit * (1 - rise)}px) translate(-50%, -50%) scale(${size / 100})`;
         mark.style.opacity = .06 + .94 * rise;
         shine.style.transform = `translateX(${-95 + 190 * glint}px) rotate(24deg)`;
         glow.style.opacity = rise;
         glow.style.transform = `translateX(${w * .28 * glint}px)`;
         name.style.clipPath = `inset(0 ${100 * (1 - title)}% 0 0)`;
-        name.style.transform = `translate(${39 * unit}px, ${8 * unit * (1 - title)}px) translate(-50%, -50%)`;
+        name.style.transform = `translate(${42 * unit}px, ${8 * unit * (1 - title)}px) translate(-50%, -50%)`;
         intro.style.opacity = 1 - phase(t, 2.05, 2.45);
         frame = requestAnimationFrame(draw);
       }

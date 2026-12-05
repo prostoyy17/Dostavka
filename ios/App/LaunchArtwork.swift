@@ -31,7 +31,7 @@ struct LaunchArtwork: View {
                     .mask(alignment: .leading) {
                         GeometryReader { g in Rectangle().frame(width: g.size.width * title) }
                     }
-                    .position(x: center.x + 39 * unit, y: center.y + 8 * unit * (1 - title))
+                    .position(x: center.x + 42 * unit, y: center.y + 8 * unit * (1 - title))
                 Image("LaunchMark")
                     .resizable().aspectRatio(contentMode: .fit)
                     .frame(width: side, height: side)
@@ -46,7 +46,7 @@ struct LaunchArtwork: View {
                     }
                     .shadow(color: .black.opacity(0.24), radius: 14 * unit, y: 8 * unit)
                     .opacity(0.06 + 0.94 * rise)
-                    .position(x: center.x - 104 * unit * settle, y: center.y + 20 * unit * (1 - rise))
+                    .position(x: center.x - 116 * unit * settle, y: center.y + 20 * unit * (1 - rise))
             }
             .frame(width: w, height: h)
             .clipped()
