@@ -28,7 +28,7 @@ jobs:
           device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for d in json.load(sys.stdin)["devices"]["com.apple.CoreSimulator.SimRuntime.iOS-27-2"] if d["name"]=="iPhone 18 Pro"))')
           echo "DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device"
-          xcodebuild -quiet -scheme MayrMarket -destination "id=$device" -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -quiet -configuration Debug -scheme MayrMarket -destination "id=$device" -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" build/Build/Products/Debug-iphonesimulator/MayrMarket.app
           xcrun simctl status_bar "$device" override --time 09:41
@@ -38,7 +38,7 @@ jobs:
           xcrun simctl io "$DEVICE" recordVideo --codec=h264 "$RUNNER_TEMP/launch.mp4" &
           rec=$!
           trap 'kill -INT "$rec" 2>/dev/null || true' EXIT
-          sleep 2
+          sleep 3
           xcrun simctl launch "$DEVICE" ru.mayrmarket.preview -CaptureIntro
           sleep 25
           kill -INT "$rec"; wait "$rec" || true
@@ -51,3 +51,16 @@ jobs:
           git add ../preview/intro/MayrMarket.mp4
           git commit -m "Publish captured native intro film"
           git push
+
+      - name: Preserve failed simulator capture for frame analysis
+        if: failure()
+        run: |
+          if test -s "$RUNNER_TEMP/launch.mp4"; then
+            mkdir -p ../preview/intro
+            cp "$RUNNER_TEMP/launch.mp4" ../preview/intro/capture.mp4
+            git config user.name github-actions
+            git config user.email github-actions@users.noreply.github.com
+            git add ../preview/intro/capture.mp4
+            git commit -m "Retain simulator frames for intro timing diagnosis"
+            git push origin "HEAD:refs/heads/diagnostics/intro-$GITHUB_RUN_ID"
+          fi

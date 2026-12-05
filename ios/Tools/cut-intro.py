@@ -11,17 +11,18 @@ frames = json.loads(subprocess.check_output([
 ]))["frames"]
 times = [float(frame["best_effort_timestamp_time"]) for frame in frames]
 rgb = subprocess.check_output([
-    "ffmpeg", "-v", "error", "-i", source, "-vf", "scale=1:1:flags=area,format=rgb24",
+    "ffmpeg", "-v", "error", "-i", source, "-vf", "crop=64:64:iw/2:ih/2,scale=1:1:flags=area,format=rgb24,setpts=N/(60*TB)",
     "-fps_mode", "passthrough", "-f", "rawvideo", "-"
 ])
 assert len(rgb) == 3 * len(times)
 pixels = list(zip(rgb[0::3], rgb[1::3], rgb[2::3]))
+print("Sample RGB values:", [(round(t,1),p) for t,p in zip(times[::50],pixels[::50])], flush=True)
 green = [i for i, (r,g,b) in enumerate(pixels) if g > 135 and g > r + 75 and g > b + 50]
 assert green, "Missing opening slate"
 start = max(green) + 1
 end = next(i for i in range(start, len(pixels))
            if pixels[i][0] > 170 and pixels[i][0] > pixels[i][1] + 85
-           and pixels[i][0] > pixels[i][2] + 65)
+           and pixels[i][2] > pixels[i][1] + 65)
 scale = 5
 duration = (times[end] - times[start]) / scale
 assert 2.3 <= duration < 5, f"Unexpected intro duration: {duration}"

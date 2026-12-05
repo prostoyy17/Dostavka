@@ -12,7 +12,7 @@ struct LaunchIntro: View {
 
     // The simulator film runs this same scene slowly so recording can sample fast movement.
     private var filming: Bool {
-        #if DEBUG && targetEnvironment(simulator)
+        #if targetEnvironment(simulator)
         return ProcessInfo.processInfo.arguments.contains("-CaptureIntro")
         #else
         return false
@@ -38,8 +38,8 @@ struct LaunchIntro: View {
                     }.foregroundStyle(.white).offset(y: 100)
                 }
             }
-            if filming && started == nil { Color.green.ignoresSafeArea() }
-            if filming && filmFinished { Color.pink.ignoresSafeArea() }
+            if filming && started == nil { Color(red: 0, green: 1, blue: 0).ignoresSafeArea() }
+            if filming && filmFinished { Color(red: 1, green: 0, blue: 1).ignoresSafeArea() }
         }
         .statusBarHidden(showing)
         .task(id: attempt) {
