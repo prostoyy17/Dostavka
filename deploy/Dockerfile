@@ -5,7 +5,7 @@ RUN --mount=type=bind,target=/src \
     mkdir -p server data js /var/lib/mayr && \
     cp -R /src/server/vps /src/server/checkout server/ && \
     cp /src/data/catalog.js /src/data/photos.js data/ && cp /src/js/config.js js/ && \
-    chown node:node /var/lib/mayr
+    chmod -R a+rX server data js && chown node:node /var/lib/mayr
 USER node
 CMD ["node","server/vps/app.mjs"]
 
