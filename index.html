@@ -6,16 +6,16 @@
   <title>MayrMarket-Доставка продуктов в Грозном</title>
   <meta name="description" content="MayrMarket-Доставка продуктов в Грозном">
   <meta name="theme-color" content="#EEEDE8">
-  <link rel="icon" href="favicon.ico?v=1796472486" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png?v=1796472486">
-  <link rel="icon" type="image/png" sizes="64x64" href="assets/brand/favicon-64.png?v=1796472486">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/brand/apple-touch-icon.png?v=1796472486">
+  <link rel="icon" href="favicon.ico?v=1796512454" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png?v=1796512454">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/brand/favicon-64.png?v=1796512454">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/brand/apple-touch-icon.png?v=1796512454">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MayrMarket">
   <meta property="og:title" content="MayrMarket-Доставка продуктов в Грозном">
   <meta property="og:description" content="MayrMarket-Доставка продуктов в Грозном">
   <meta property="og:url" content="https://prostoyy17.github.io/Dostavka/">
-  <meta property="og:image" content="https://prostoyy17.github.io/Dostavka/assets/brand/og-logo.png?v=1796472486">
+  <meta property="og:image" content="https://prostoyy17.github.io/Dostavka/assets/brand/og-logo.png?v=1796512454">
   <meta property="og:image:width" content="512">
   <meta property="og:image:height" content="512">
   <meta name="twitter:description" content="MayrMarket-Доставка продуктов в Грозном">
@@ -25,17 +25,78 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=1796472486">
+  <link rel="stylesheet" href="css/styles.css?v=1796512454">
 </head>
 <body>
+  <template id="launch-artwork">
+    <div class="launch-brand" aria-hidden="true">
+      <div class="launch-glow"></div>
+      <b class="launch-name">MayrMarket</b>
+      <svg class="launch-mark" viewBox="0 0 100 86" focusable="false">
+        <defs>
+          <linearGradient id="launch-metal" gradientUnits="userSpaceOnUse" x1="8" y1="12" x2="85" y2="82">
+            <stop stop-color="#f9f8f2"/><stop offset=".333" stop-color="#e7ebff"/><stop offset=".667" stop-color="#a3b5e7"/><stop offset="1" stop-color="#fdfbf5"/>
+          </linearGradient>
+          <linearGradient id="launch-face" gradientUnits="userSpaceOnUse" x1="15" y1="11" x2="71" y2="52">
+            <stop stop-color="#fefdf8"/><stop offset=".333" stop-color="#dde5f9"/><stop offset=".667" stop-color="#abbde7"/><stop offset="1" stop-color="#fff"/>
+          </linearGradient>
+          <linearGradient id="launch-foot" gradientUnits="userSpaceOnUse" x1="17" y1="36" x2="12" y2="78">
+            <stop stop-color="#546ebc"/><stop offset=".5" stop-color="#bccbf0"/><stop offset="1" stop-color="#fbfaf6"/>
+          </linearGradient>
+          <linearGradient id="launch-shine" gradientUnits="userSpaceOnUse" x1="-24" y1="27" x2="18" y2="13">
+            <stop stop-color="white" stop-opacity="0"/><stop offset=".5" stop-color="white" stop-opacity=".48"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+          </linearGradient>
+          <clipPath id="launch-outline"><path d="M0 67V19C0 -1 18 -7 31 7C39 15 43 25 49 25C54 25 62 14 68 9C83 -8 100 0 100 20V68C100 91 69 93 68 69Q68 58 81 29Q62 60 50 57Q44 57 31 44V68C31 91 0 93 0 67Z"/></clipPath>
+        </defs>
+        <g clip-path="url(#launch-outline)">
+          <rect width="100" height="86" fill="url(#launch-metal)"/>
+          <path d="M0 64C1 45 14 31 28 37C36 40 42 56 51 56Q65 59 83 25L55 39Q48 39 37 20L12 -12L-8 -9Z" fill="url(#launch-face)"/>
+          <path d="M0 65Q5 28 31 39L32 90H0Z" fill="url(#launch-foot)"/>
+          <rect width="100" height="86" fill="url(#launch-shine)"/>
+        </g>
+      </svg>
+    </div>
+  </template>
   <script>
-    if (matchMedia('(display-mode: standalone)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const intro = document.createElement('div');
-      intro.className = 'launch-brand';
-      intro.setAttribute('aria-hidden', 'true');
-      intro.innerHTML = '<img src="assets/brand/icon-192.png" alt=""><b>MayrMarket</b>';
+    if ((navigator.standalone === true || matchMedia('(display-mode: standalone)').matches)
+        && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const intro = document.querySelector('#launch-artwork').content.firstElementChild.cloneNode(true);
       document.body.append(intro);
-      setTimeout(() => intro.remove(), 1250);
+      const mark = intro.querySelector('.launch-mark');
+      const name = intro.querySelector('.launch-name');
+      const shine = intro.querySelector('#launch-shine');
+      const glow = intro.querySelector('.launch-glow');
+      const phase = (time, start, end) => {
+        const t = Math.min(1, Math.max(0, (time - start) / (end - start)));
+        return t * t * t * (t * (6 * t - 15) + 10);
+      };
+      let firstFrame;
+      let frame;
+      function finish() {
+        cancelAnimationFrame(frame);
+        intro.remove();
+        removeEventListener('pagehide', finish);
+        document.removeEventListener('visibilitychange', onVisibility);
+      }
+      function onVisibility() { if (document.hidden) finish(); }
+      function draw(now) {
+        firstFrame ??= now;
+        const t = (now - firstFrame) / 1000;
+        if (t >= 2.45 || document.hidden) return finish();
+        const w = innerWidth, h = innerHeight, unit = Math.min(w / 390, h / 650, 1.18);
+        const pull = phase(t, -.23, 1.51), lock = phase(t, 1.12, 1.93), light = phase(t, -.2, 1.85);
+        const size = unit * (72 + 30 * (1 - lock)) * Math.exp(2.58 * (1 - pull));
+        mark.style.transform = `translate(${w * .31 * (1 - pull) - 97 * unit * lock}px, ${h * .13 * (1 - pull)}px) translate(-50%,-50%) rotate(${-27 * (1 - pull)}deg) scale(${size / 100})`;
+        shine.setAttribute('gradientTransform', `translate(${-55 + 210 * light} 0)`);
+        glow.style.transform = `translateX(${w * .62 * light}px)`;
+        name.style.clipPath = `inset(0 ${100 * (1 - lock)}% 0 0)`;
+        name.style.transform = `translate(${42 * unit}px, ${(8 - 7 * lock) * unit}px) translate(-50%, -50%)`;
+        intro.style.opacity = 1 - phase(t, 2.05, 2.45);
+        frame = requestAnimationFrame(draw);
+      }
+      addEventListener('pagehide', finish);
+      document.addEventListener('visibilitychange', onVisibility);
+      frame = requestAnimationFrame(draw);
     }
   </script>
   <header class="top" data-nosnippet>
@@ -105,14 +166,14 @@
   <div class="modal" data-nosnippet id="modal" role="dialog" aria-modal="true"></div>
   <div class="toasts" id="toasts"></div>
 
-  <script>window.APP_BUILD="1796472486"</script>
-  <script src="data/catalog.js?v=1796472486"></script>
-  <script src="data/photos.js?v=1796472486"></script>
-  <script src="js/deployment.js?v=1796472486"></script>
-  <script src="js/config.js?v=1796472486"></script>
-  <script src="js/icons.js?v=1796472486"></script>
-  <script src="js/catalog/search.js?v=1796472486"></script>
-  <script src="js/catalog/recommendations.js?v=1796472486"></script>
-  <script src="js/app.js?v=1796472486"></script>
+  <script>window.APP_BUILD="1796512454"</script>
+  <script src="data/catalog.js?v=1796512454"></script>
+  <script src="data/photos.js?v=1796512454"></script>
+  <script src="js/deployment.js?v=1796512454"></script>
+  <script src="js/config.js?v=1796512454"></script>
+  <script src="js/icons.js?v=1796512454"></script>
+  <script src="js/catalog/search.js?v=1796512454"></script>
+  <script src="js/catalog/recommendations.js?v=1796512454"></script>
+  <script src="js/app.js?v=1796512454"></script>
 </body>
 </html>
