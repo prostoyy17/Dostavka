@@ -992,7 +992,7 @@ body.sticky-header .layout { padding-top: 16px; }
 .launch-mark i {
   position: absolute; inset: -30% 32%; background: linear-gradient(90deg, transparent, #ffffff47, transparent);
 }
-.launch-mark { overflow: hidden; border-radius: 23%; }
+.launch-mark { -webkit-mask: url("../assets/brand/intro-silver.png") center / contain no-repeat; mask: url("../assets/brand/intro-silver.png") center / contain no-repeat; }
 .launch-name {
   color: #fff; font: 700 min(9.23vw, 5.54vh, 42.48px)/1.2 'Launch Onest', var(--font);
   letter-spacing: -.031em; white-space: nowrap; clip-path: inset(0 100% 0 0);
