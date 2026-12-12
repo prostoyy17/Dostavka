@@ -18,7 +18,7 @@ struct LaunchArtwork: View {
             let title = phase(1.54, 1.92)
             let glint = phase(0.08, 1.32)
             let center = CGPoint(x: w * 0.5, y: h * 0.49)
-            let side = unit * (116 + 24 * rise - 76 * settle)
+            let side = unit * (115 + 18 * rise - 69 * settle)
             ZStack {
                 LinearGradient(colors: [Color(hex: "071231"), Color(hex: "122D73"), Color(hex: "081A47")],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
