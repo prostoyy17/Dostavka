@@ -1002,17 +1002,17 @@ body.sticky-header .layout { padding-top: 16px; }
 }
 .launch-mark img {
   width: 100%; height: 100%;
-  filter: drop-shadow(0 .035em .045em #02165e30) drop-shadow(0 .14em .18em #001f924d);
+  filter: drop-shadow(0 .075em .12em #06248738);
 }
 /* Mask the light only. The shadow follows the silhouette outside the mask. */
 .launch-glint {
   position: absolute; inset: 0;
-  -webkit-mask: url('../assets/brand/intro-silver.svg') center / contain no-repeat;
-  mask: url('../assets/brand/intro-silver.svg') center / contain no-repeat;
+  -webkit-mask: url('../assets/brand/intro-silver.svg?v=2') center / contain no-repeat;
+  mask: url('../assets/brand/intro-silver.svg?v=2') center / contain no-repeat;
 }
 .launch-glint::before {
   content: ""; position: absolute; inset: -30% 0;
-  background: linear-gradient(108deg, transparent 25%, #ffffff54 45%, #ffffffbf 52%, #ffffff38 60%, transparent 78%);
+  background: linear-gradient(108deg, transparent 18%, #ffffff25 35%, #ffffff8a 50%, #ffffff25 65%, transparent 82%);
   transform: translateX(-110%);
 }
 .launch-name {
@@ -1021,16 +1021,18 @@ body.sticky-header .layout { padding-top: 16px; }
   letter-spacing: -.031em; white-space: nowrap; text-shadow: 0 .08em .28em #00156840;
 }
 .launch-name span { opacity: 0; }
-.launch-brand.playing { animation: launch-exit .43s 2.57s ease-in-out both; }
-.launch-brand.playing .launch-light { animation: launch-drift 3s ease-in-out both; }
-.launch-brand.playing .launch-lockup { animation: launch-exit .34s 2.39s ease-in-out both; }
+.launch-brand.playing { animation: launch-exit .46s 3.24s ease-in-out both; }
+.launch-brand.playing .launch-light { animation: launch-drift 3.7s ease-in-out both; }
+.launch-brand.playing .launch-lockup { animation: launch-exit .38s 3.08s ease-in-out both; }
 .launch-brand.playing .launch-mark {
-  animation: launch-rise 1.06s cubic-bezier(.22,.65,.32,1) both,
-             launch-dock 1.12s 1.06s cubic-bezier(.5,0,.18,1) forwards;
+  animation: launch-rise 1.12s cubic-bezier(.32,.04,.24,1) both,
+             launch-dock 1.12s 1.12s cubic-bezier(.5,0,.18,1) forwards;
 }
-.launch-brand.playing .launch-glint::before { animation: launch-sweep 1.4s .12s cubic-bezier(.32,0,.58,1) both; }
-.launch-brand.playing .launch-name span { animation: launch-type .56s 1.75s cubic-bezier(.2,.6,.28,1) both; }
-.launch-brand.playing .launch-name span + span { animation-delay: 1.82s; }
+.launch-brand.playing .launch-glint::before { animation: launch-sweep 1.46s .16s cubic-bezier(.32,0,.58,1) both; }
+.launch-brand.playing .launch-name span {
+  animation: launch-type .55s cubic-bezier(.25,.08,.18,1) both;
+  animation-delay: calc(1.83s + var(--index) * 76ms);
+}
 @keyframes launch-drift {
   to { transform: translate3d(5%, -4%, 0); opacity: 1; }
 }
@@ -1044,7 +1046,7 @@ body.sticky-header .layout { padding-top: 16px; }
   to { transform: translate3d(-1.17em, 0, 0) scale(.5); }
 }
 @keyframes launch-type {
-  from { opacity: 0; transform: translate3d(.28em, .23em, 0); }
+  from { opacity: 0; transform: translate3d(.09em, .32em, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @keyframes launch-exit { from { opacity: 1; } to { opacity: 0; } }
