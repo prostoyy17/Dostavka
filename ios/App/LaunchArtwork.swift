@@ -15,10 +15,10 @@ struct LaunchArtwork: View {
             let unit = min(w / 390, h / 650, 1.18)
             let rise = phase(-0.08, 0.95)
             let settle = phase(0.88, 1.78)
-            let title = phase(1.01, 1.83)
+            let title = phase(1.54, 1.92)
             let glint = phase(0.08, 1.32)
             let center = CGPoint(x: w * 0.5, y: h * 0.49)
-            let side = unit * (114 + 12 * rise - 62 * settle)
+            let side = unit * (116 + 24 * rise - 76 * settle)
             ZStack {
                 LinearGradient(colors: [Color(hex: "071231"), Color(hex: "122D73"), Color(hex: "081A47")],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -44,7 +44,7 @@ struct LaunchArtwork: View {
                             .frame(width: side, height: side)
                             .mask(Image("LaunchMark").resizable())
                     }
-                    .shadow(color: .black.opacity(0.24), radius: 14 * unit, y: 8 * unit)
+                    .shadow(color: Color(hex: "062487").opacity(0.22), radius: side * 0.09, y: side * 0.058)
                     .opacity(0.06 + 0.94 * rise)
                     .position(x: center.x - 116 * unit * settle, y: center.y + 20 * unit * (1 - rise))
             }
