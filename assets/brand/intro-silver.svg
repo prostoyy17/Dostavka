@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 798 798" width="798" height="798">
+  <defs>
+    <linearGradient id="left" x1="0" y1="0" x2=".18" y2="1">
+      <stop stop-color="#345bef"/>
+      <stop offset=".22" stop-color="#7b9aff"/>
+      <stop offset=".54" stop-color="#cedcff"/>
+      <stop offset=".89" stop-color="#fffefd"/>
+      <stop offset="1" stop-color="#e1e9ff"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" y1=".12" x2=".62" y2=".35">
+      <stop stop-color="#526fff"/>
+      <stop offset=".26" stop-color="#a2b7ff"/>
+      <stop offset=".7" stop-color="#f3f6ff"/>
+      <stop offset="1" stop-color="#fffefa"/>
+    </linearGradient>
+    <radialGradient id="bounce" cx=".85" cy="1.09" r=".56" gradientTransform="translate(0 .36) scale(1 .67)">
+      <stop stop-color="#799aff"/>
+      <stop offset=".6" stop-color="#dce5ff"/>
+      <stop offset="1" stop-color="#edf1ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="face" x1=".15" y1=".56" x2=".92" y2=".3">
+      <stop stop-color="#e2ebff"/>
+      <stop offset=".24" stop-color="#fffefa"/>
+      <stop offset=".52" stop-color="#f4f6ff"/>
+      <stop offset=".78" stop-color="#c6d4ff"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <linearGradient id="edge" x1=".05" y1=".62" x2="1" y2=".48">
+      <stop stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".6" stop-color="#fff" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <path id="ribbon" d="M373 262C424 262 461 205 535 119C621 6 795 50 795 196V610C792 792 553 792 550 612C550 555 578 470 646 285L503 399Z"/>
+  </defs>
+  <path fill="url(#left)" d="M3 558V324H239V616C239 789 1 787 3 607Z"/>
+  <use href="#ribbon" fill="url(#right)"/>
+  <use href="#ribbon" fill="url(#bounce)"/>
+  <path fill="url(#face)" d="M3 558V194C3 56 162 -1 257 113C422 312 471 397 646 285L512 452C456 525 398 534 346 498C312 475 271 404 235 377C158 313 41 363 3 558Z"/>
+  <path fill="url(#edge)" d="M3 558C41 363 158 313 235 377C271 404 312 475 346 498C398 534 456 525 512 452L646 285L510 448C454 517 399 529 348 494C315 471 276 402 238 373C156 307 37 365 3 558Z"/>
+</svg>

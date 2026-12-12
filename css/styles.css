@@ -977,27 +977,79 @@ body.sticky-header .layout { padding-top: 16px; }
 }
 .launch-brand {
   position: fixed; inset: 0; z-index: 9999; overflow: hidden; touch-action: none;
-  background: linear-gradient(145deg, #071231, #122d73, #081a47);
+  background:
+    radial-gradient(ellipse 108% 57% at 12% 39%, #0860ed 0%, #0848dc80 48%, transparent 94%),
+    radial-gradient(ellipse 108% 64% at 93% 67%, #3741e5 0%, #2835d570 51%, transparent 91%),
+    linear-gradient(152deg, #021445, #0535ae 46%, #051443 95%);
 }
-.launch-glow {
-  position: absolute; width: 164vmin; height: 164vmin; left: calc(35% - 82vmin); top: calc(50% - 82vmin);
-  opacity: 0; background: radial-gradient(closest-side, rgba(67,111,255,.64), transparent);
+.launch-light {
+  position: absolute; inset: -8%;
+  transform: translate3d(-6%, 5%, 0); opacity: .42;
+  background:
+    radial-gradient(ellipse 57% 30% at 50% 49%, #75baff68, #507aff28 51%, transparent),
+    radial-gradient(ellipse 139% 64% at -33% 4%, transparent 65%, #58ceff24 90%, #7ce0ff47 98%, #75e3ff22 100%, transparent 109%),
+    radial-gradient(ellipse 144% 62% at 126% 101%, #020e51ab 28%, #1327b05c 79%, #908dff61 97%, #8c9cff30 100%, transparent 107%);
 }
-.launch-mark, .launch-name { position: absolute; top: 49%; left: 50%; }
+/* The lockup uses one scale for the mark, gap and type, including in landscape. */
+.launch-lockup {
+  font-size: min(25.64vw, 15.38vh, 118px);
+  position: absolute; top: 49%; left: 50%; width: 2.99em; height: 1.3em;
+  transform: translate(-50%, -50%);
+}
 .launch-mark {
-  width: 100px; height: 100px; opacity: .06; transform: translate(-50%, -50%);
-  filter: drop-shadow(0 7px 12px rgba(0,0,0,.24));
+  position: absolute; width: 1.3em; height: 1.3em; left: calc(50% - .65em);
+  opacity: 0;
 }
-.launch-mark img { width: 100%; height: 100%; display: block; }
-.launch-mark i {
-  position: absolute; inset: -30% 32%; background: linear-gradient(90deg, transparent, #ffffff47, transparent);
+.launch-mark img {
+  width: 100%; height: 100%;
+  filter: drop-shadow(0 .035em .045em #02165e30) drop-shadow(0 .14em .18em #001f924d);
 }
-.launch-mark { -webkit-mask: url("../assets/brand/intro-silver.png") center / contain no-repeat; mask: url("../assets/brand/intro-silver.png") center / contain no-repeat; }
+/* Mask the light only. The shadow follows the silhouette outside the mask. */
+.launch-glint {
+  position: absolute; inset: 0;
+  -webkit-mask: url('../assets/brand/intro-silver.svg') center / contain no-repeat;
+  mask: url('../assets/brand/intro-silver.svg') center / contain no-repeat;
+}
+.launch-glint::before {
+  content: ""; position: absolute; inset: -30% 0;
+  background: linear-gradient(108deg, transparent 25%, #ffffff54 45%, #ffffffbf 52%, #ffffff38 60%, transparent 78%);
+  transform: translateX(-110%);
+}
 .launch-name {
-  color: #fff; font: 700 min(9.23vw, 5.54vh, 42.48px)/1.2 'Launch Onest', var(--font);
-  letter-spacing: -.031em; white-space: nowrap; clip-path: inset(0 100% 0 0);
+  position: absolute; inset: 0 0 0 26.4%; display: flex; align-items: center;
+  color: #fff; font: 700 .36em/1.2 'Launch Onest', var(--font);
+  letter-spacing: -.031em; white-space: nowrap; text-shadow: 0 .08em .28em #00156840;
 }
+.launch-name span { opacity: 0; }
+.launch-brand.playing { animation: launch-exit .43s 2.57s ease-in-out both; }
+.launch-brand.playing .launch-light { animation: launch-drift 3s ease-in-out both; }
+.launch-brand.playing .launch-lockup { animation: launch-exit .34s 2.39s ease-in-out both; }
+.launch-brand.playing .launch-mark {
+  animation: launch-rise 1.06s cubic-bezier(.22,.65,.32,1) both,
+             launch-dock 1.12s 1.06s cubic-bezier(.5,0,.18,1) forwards;
+}
+.launch-brand.playing .launch-glint::before { animation: launch-sweep 1.4s .12s cubic-bezier(.32,0,.58,1) both; }
+.launch-brand.playing .launch-name span { animation: launch-type .56s 1.75s cubic-bezier(.2,.6,.28,1) both; }
+.launch-brand.playing .launch-name span + span { animation-delay: 1.82s; }
+@keyframes launch-drift {
+  to { transform: translate3d(5%, -4%, 0); opacity: 1; }
+}
+@keyframes launch-rise {
+  from { opacity: 0; transform: translate3d(0, .22em, 0) scale(.82); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes launch-sweep { to { transform: translateX(110%); } }
+@keyframes launch-dock {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-1.17em, 0, 0) scale(.5); }
+}
+@keyframes launch-type {
+  from { opacity: 0; transform: translate3d(.28em, .23em, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes launch-exit { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .launch-brand { display: none; } }
+
 .loc__title { background: transparent; color: inherit; padding: 0; }
 .loc__title small { font-size: 12px; color: var(--accent); }
 .pm__buy .stepper button { min-width: 44px; min-height: 44px; border-radius: 12px; background: rgb(255 255 255 / .15); }
