@@ -30,6 +30,7 @@ function createRecommendations(storage) {
   });
   const recent = new Set(storage.get('recentPicks', []));
   const impressions = new Set(recent);
+  // Keep each catalog selection for this document, even after browsing many products.
   const pages = new Map();
   function learn(category, weight) {
     if (!category) return;
@@ -62,15 +63,9 @@ function createRecommendations(storage) {
       }
     }
     while (impressions.size > 1200) impressions.delete(impressions.values().next().value);
-    if (pages.size >= 100) pages.delete(pages.keys().next().value);
     storage.set('recentPicks', [...impressions].slice(-1200));
     pages.set(key, picked);
     return picked;
   }
-  function refresh() {
-    pages.clear();
-    recent.clear();
-    for (const id of [...impressions].slice(-1200)) recent.add(id);
-  }
-  return {learn, pick, refresh};
+  return {learn, pick};
 }

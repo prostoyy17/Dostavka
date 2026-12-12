@@ -252,7 +252,7 @@ img { display: block; }
 .pm__buy { margin-top: auto; display: grid; grid-template-columns: auto 1fr 48px; gap: 10px; align-items: center; }
 .pm__buy .price { font-size: 24px; }
 .pm__buy .stepper, .pm__buy .add-btn { height: 48px; }
-.pm__fav { width: 48px; height: 48px; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; color: var(--text-2); }
+.pm__fav { width: 48px; height: 48px; border-radius: 12px; background: transparent; display: grid; place-items: center; color: var(--text-2); }
 .pm__fav.on { color: var(--sale); }
 .pm__fav.on svg { fill: currentColor; }
 .pm__related { padding: 0 24px 24px; grid-column: 1 / -1; }
@@ -652,6 +652,8 @@ body.sub .top { display: none; }
 @keyframes ddup { from { transform: translateY(100%); } }
 /* единые сплошные иконки, корзина-страница, аккаунт по центру */
 .phi { display: block; flex-shrink: 0; }
+[data-fav], [data-fav] * { -webkit-tap-highlight-color: transparent; }
+[data-fav] { touch-action: manipulation; }
 .h-on { display: none !important; }
 .fav-btn.on .h-on, .pm__fav.on .h-on { display: block !important; }
 .fav-btn.on .h-off, .pm__fav.on .h-off { display: none !important; }

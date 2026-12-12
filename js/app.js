@@ -2,7 +2,7 @@
 // Данные: data/catalog.js (товары), js/config.js (доставка), js/icons.js (иконки).
 (() => {
 'use strict';
-const BUILD = '1797094517';
+const BUILD = '1797095158';
 if (window.APP_BUILD !== BUILD || !document.getElementById('page')) {
   const u = new URL(location.href);
   if (u.searchParams.get('b') !== BUILD) { u.searchParams.set('b', BUILD); location.replace(u.toString()); }
@@ -157,7 +157,7 @@ function cardHTML(p) {
     <div class="card__img ${p.img ? 'card__img--photo' : 'card__img--icon'}" style="--tint:${catById[p.cat].color}" data-open="${p.id}">
       ${pic(p)}
       <div class="card__tags">${s === 0 ? '<span class="tag tag--out">Нет в наличии</span>' : tagsHTML(p)}</div>
-      <button class="fav-btn ${isFav(p.id) ? 'on' : ''}" data-fav="${p.id}" aria-label="В избранное">${heart}</button>
+      <button class="fav-btn ${isFav(p.id) ? 'on' : ''}" data-fav="${p.id}" aria-label="В избранное" aria-pressed="${isFav(p.id)}">${heart}</button>
       <div class="card__action" data-action-for="${p.id}" data-size="round">${actionHTML(p, 'round')}</div>
     </div>
     <div class="card__price">
@@ -176,7 +176,11 @@ function refreshQty(id) {
   $$(`[data-kg-for="${id}"]`).forEach(el => { el.innerHTML = kgPickHTML(byId[id]); });
 }
 function syncFav(id) {
-  $$(`[data-fav="${id}"]`).forEach(b => b.classList.toggle('on', isFav(id)));
+  const selected = isFav(id);
+  $$(`[data-fav="${id}"]`).forEach(b => {
+    b.classList.toggle('on', selected);
+    b.setAttribute('aria-pressed', String(selected));
+  });
   $$('[data-fav-count]').forEach(b => { b.hidden = !state.favs.length; b.textContent = state.favs.length; });
   const c = $('[data-cat="fav"] .cat-link__count'); if (c) c.textContent = state.favs.length || '';
 }
@@ -207,7 +211,6 @@ window.addEventListener('hashchange', () => {
   const previous = state.route;
   rememberScroll(); parseRoute(); closeAll();
   if (previous === 'search' && state.route === 'results') history.replaceState({fromSearch:true}, '');
-  if (state.route === 'catalog' && previous !== 'catalog') recommendations.refresh();
   renderPage(); restoreScroll();
 });
 
@@ -841,7 +844,7 @@ function openProduct(id) {
             <div class="price">${rubP(p.price)}</div>${p.oldPrice > p.price ? `<div class="price-old">${rubP(p.oldPrice)}</div>` : ''}
           </div>
           <div data-action-for="${p.id}" data-size="primary">${actionHTML(p, 'primary')}</div>
-          <button class="pm__fav ${isFav(p.id) ? 'on' : ''}" data-fav="${p.id}" aria-label="В избранное">${heart}</button>
+          <button class="pm__fav ${isFav(p.id) ? 'on' : ''}" data-fav="${p.id}" aria-label="В избранное" aria-pressed="${isFav(p.id)}">${heart}</button>
         </div>
       </div>
       ${related.length ? `<div class="pm__related"><h3>Ещё в категории</h3><div class="grid">${related.map(cardHTML).join('')}</div></div>` : ''}
@@ -1439,7 +1442,6 @@ function toast(msg, action) {
 function goCatalog(cat) {
   if (state.route === 'catalog') rememberScroll();
   if (cat !== 'all') recommendations.learn(cat, 1);
-  else if (state.cat !== 'all') recommendations.refresh();
   state.cat = cat; state.sub = null; state.dd = null;
   state.query = '';
   const m = scrollMem[pageKey()]; state.limit = m ? m.limit : 60;   // раздел, где уже были, открывается на том же месте

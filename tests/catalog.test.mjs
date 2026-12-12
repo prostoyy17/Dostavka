@@ -32,7 +32,7 @@ test('milk search handles layout, typos and category scoping', () => {
   assert.deepEqual(ids('2,5 кефир'),ids('кефир 2.5'));
 });
 
-test('recommendations stay stable while browsing and rotate on return', () => {
+test('recommendations stay stable while browsing and rotate on reload', () => {
   const values = new Map();
   const store = {get: (key, fallback)=>values.get(key) ?? fallback, set:(key,value)=>values.set(key,value)};
   const feed = context.createRecommendations(store);
@@ -41,7 +41,11 @@ test('recommendations stay stable while browsing and rotate on return', () => {
   assert.equal(feed.pick('home',products,10),first);
   feed.learn('milk',3);
   assert.equal(values.get('interests').milk.score,3);
-  feed.refresh();
-  const second = feed.pick('home',products,10);
+  const row = feed.pick('row:milk',products,12);
+  for (let i = 0; i < 105; i++) feed.pick('related:' + i,products.slice(0,8),4);
+  assert.equal(feed.pick('home',products,10),first);
+  assert.equal(feed.pick('row:milk',products,12),row);
+  const reloaded = context.createRecommendations(store);
+  const second = reloaded.pick('home',products,10);
   assert.ok(second.every(p=>!first.includes(p)));
 });
