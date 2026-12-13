@@ -4,11 +4,12 @@ import vm from 'node:vm';
 import test from 'node:test';
 
 const context = vm.createContext({window: {}, location: {origin:'http://localhost'}, document: {addEventListener() {}}});
-for (const file of ['data/catalog.js','data/photos.js','js/config.js','js/catalog/search.js','js/catalog/recommendations.js']) {
+for (const file of ['data/catalog.js','data/photos.js','js/config.js','js/catalog/departments.js','js/catalog/search.js','js/catalog/recommendations.js']) {
   vm.runInContext(fs.readFileSync(new URL('../'+file,import.meta.url),'utf8'),context);
 }
+const departments = vm.runInContext('groupDepartments(CATEGORIES, PRODUCTS)',context);
 const products = vm.runInContext('PRODUCTS',context);
-const search = context.createProductSearch(products);
+const search = context.createProductSearch(products, departments);
 
 test('published items have photos and match the bundled iOS catalog', () => {
   const bundled = JSON.parse(fs.readFileSync(new URL('../ios/App/Resources/market.json',import.meta.url)));
@@ -48,4 +49,38 @@ test('recommendations stay stable while browsing and rotate on reload', () => {
   const reloaded = context.createRecommendations(store);
   const second = reloaded.pick('home',products,10);
   assert.ok(second.every(p=>!first.includes(p)));
+});
+
+test('storefront departments cover both stores, with matching art and usable filters', () => {
+  const available = new Map(departments.map(d => [d.id, d]));
+  assert.equal(available.size, departments.length);
+  for (const id of ['all', ...available.keys()]) {
+    assert.ok(fs.existsSync(new URL('../assets/icons/departments/' + id + '.webp', import.meta.url)), id);
+  }
+  for (const p of products) {
+    assert.ok(available.get(p.cat)?.subs.includes(p.sub), p.name);
+    assert.equal(p.icon, 'departments/' + p.cat);
+    assert.doesNotMatch(p.sub, /пересчет|Принадл,1|т\.п\./);
+  }
+  for (const d of departments) {
+    const members = products.filter(p => p.cat === d.id);
+    assert.ok(members.length);
+    assert.equal(search.lookup(d.name, null).rows.length, members.length, d.name);
+    assert.equal(new Set(members.map(p => p.sub)).size, d.subs.length);
+  }
+});
+
+test('separate shelves for seafood, sauces, breakfast and cookies across suppliers', () => {
+  const ids = new Map(products.map(p => [p.id, p]));
+  for (const [id, category] of Object.entries({
+    p1162:'chem', p478:'drinks', p1090:'fish', p1193:'canned', p3231:'sauces',
+    p3813:'grocery', p3754:'snacks', p1933413281:'meat', p1933394217:'snacks'
+  })) assert.equal(ids.get(id)?.cat, category, id);
+  for (const store of [0,1]) {
+    for (const [term, category] of [['печенье','pastry'],['кетчуп','sauces'],['хлопья','breakfast'],['кофе','tea']]) {
+      assert.ok(search.lookup(term,store).categories.includes(category), term + ' in ' + store);
+    }
+  }
+  assert.ok(!search.lookup('кофе', null).rows.some(p => p.cat === 'tea' && p.sub === 'Чай'));
+  assert.ok(!search.lookup('рыба', null).rows.some(p => p.cat === 'meat'));
 });

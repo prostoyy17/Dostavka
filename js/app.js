@@ -2,7 +2,7 @@
 // Данные: data/catalog.js (товары), js/config.js (доставка), js/icons.js (иконки).
 (() => {
 'use strict';
-const BUILD = '1797178249';
+const BUILD = '1797185057';
 if (window.APP_BUILD !== BUILD || !document.getElementById('page')) {
   const u = new URL(location.href);
   if (u.searchParams.get('b') !== BUILD) { u.searchParams.set('b', BUILD); location.replace(u.toString()); }
@@ -14,9 +14,10 @@ const LS = {
   get(k, d) { try { const v = localStorage.getItem('s95_' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('s95_' + k, JSON.stringify(v)); } catch {} }
 };
+const departments = groupDepartments(CATEGORIES, PRODUCTS);
 const recommendations = createRecommendations(LS);
 let searchIndex;
-const lookup = term => (searchIndex ||= createProductSearch(PRODUCTS)).lookup(term, state.store);
+const lookup = term => (searchIndex ||= createProductSearch(PRODUCTS, departments)).lookup(term, state.store);
 let searchDraft = "";
 const state = {
   point: LS.get('point', null),
@@ -44,7 +45,7 @@ const byId = Object.fromEntries(PRODUCTS.map(p => [p.id, p]));
 const catalogIds = new Set(window.CATALOG.items.map(row => 'p' + row[0]));
 state.favs = state.favs.filter(id => catalogIds.has(id));
 state.cart = Object.fromEntries(Object.entries(state.cart).filter(([id]) => catalogIds.has(id)));
-const catById = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+const catById = Object.fromEntries(departments.map(c => [c.id, c]));
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const rub = n => Math.round(n).toLocaleString('ru-RU') + ' ₽';
@@ -316,18 +317,18 @@ function renderControls() {
   const nF = state.filters.size;
   const head = t => `<div class="dd__head">${t}<button data-dd-close aria-label="Закрыть">${svgI('x', 16)}</button></div>`;
   let sub = '';
-  if (c && c.subs.length) {
+  if (c && c.subs.length > 1) {
+    const cnt = {};
+    PRODUCTS.forEach(p => { if (p.cat === c.id && (state.store === null || p.offers.some(o => o[0] === state.store))) cnt[p.sub] = (cnt[p.sub] || 0) + 1; });
     let menu = '';
     if (state.dd === 'sub') {
-      const cnt = {};
-      PRODUCTS.forEach(p => { if (p.cat === c.id && (state.store === null || p.offers.some(o => o[0] === state.store))) cnt[p.sub] = (cnt[p.sub] || 0) + 1; });
       const all = Object.values(cnt).reduce((sum, n) => sum + n, 0);
       menu = `<div class="dd__menu">${head('Подраздел')}<div class="dd__scroll">
         <button class="dd__opt ${!state.sub ? 'sel' : ''}" data-sub=""><span>Все</span><em>${all}</em></button>
         ${c.subs.filter(s => cnt[s]).map(s => `<button class="dd__opt ${state.sub === s ? 'sel' : ''}" data-sub="${esc(s)}"><span>${esc(s)}</span><em>${cnt[s] || 0}</em></button>`).join('')}
       </div></div>`;
     }
-    sub = `<div class="dd"><button class="pill ${state.sub ? 'on' : ''}" data-dd="sub"><span class="pill__label">${state.sub ? esc(state.sub) : 'Подраздел'}</span>${state.sub ? '<i class="pill__x" data-sub="" title="Сбросить">×</i>' : caret}</button>${menu}</div>`;
+    if (Object.keys(cnt).length > 1) sub = `<div class="dd"><button class="pill ${state.sub ? 'on' : ''}" data-dd="sub"><span class="pill__label">${state.sub ? esc(state.sub) : 'Подраздел'}</span>${state.sub ? '<i class="pill__x" data-sub="" title="Сбросить">×</i>' : caret}</button>${menu}</div>`;
   }
   const flt = `<div class="dd"><button class="pill ${nF ? 'on' : ''}" data-dd="flt">${icoFilter}<span class="pill__label">Фильтры</span>${filterIndicator(nF)}</button>${state.dd === 'flt' ? `<div class="dd__menu">${head('Фильтры')}<div class="dd__scroll">${FILTERS.map(([f, l]) => `<button class="dd__opt ${state.filters.has(f) ? 'sel' : ''}" data-filter="${f}" aria-pressed="${state.filters.has(f)}"><span>${l}</span><i class="dd__box"></i></button>`).join('')}</div></div>` : ''}</div>`;
   const sortName = (SORTS.find(s => s[0] === state.sort) || SORTS[0])[2];
@@ -354,7 +355,7 @@ function renderCatalog() {
 
   const recs = recommendations.pick('home', list.filter(p => stockOf(p) > 0), 10);
   let html = `<section class="section"><div class="section__head"><h2 class="section__title">Рекомендации для вас</h2></div><div class="grid">${recs.map(cardHTML).join('')}</div></section>`;
-  CATEGORIES.forEach(c => {
+  departments.forEach(c => {
     const items = recommendations.pick('row:' + c.id, list.filter(p => p.cat === c.id && stockOf(p) > 0 && !recs.includes(p)), 12);
     if (!items.length) return;
     html += `<section class="section"><div class="section__head"><h2 class="section__title">${c.name}</h2><button class="section__more" data-cat="${c.id}">Все${svgI('chev', 15)}</button></div><div class="hrow">${items.slice(0, 12).map(cardHTML).join('')}</div></section>`;
@@ -363,24 +364,13 @@ function renderCatalog() {
 }
 
 
-// Square viewports in the 1402 × 1122 category sheet, keyed independently of store order.
-const categoryFrames = {
-  cart: [32, 42, 252], broccoli: [314, 58, 226], milk: [576, 42, 252], meat: [848, 51, 240], bread: [1116, 50, 250],
-  pot: [35, 314, 244], icecream: [310, 324, 232], sheaf: [571, 319, 246], canned: [839, 313, 242], coffee: [1107, 315, 264],
-  juicebox: [38, 583, 236], chocolate: [307, 592, 236], popcorn: [574, 581, 240], salad: [829, 576, 254], babybottle: [1121, 577, 252],
-  lotion: [31, 852, 248], soap: [305, 852, 242], basket: [557, 850, 260], memo: [850, 861, 234], teddy: [1101, 863, 270]
-};
-function categoryIcon(name) {
-  const frame = categoryFrames[name];
-  if (!frame) return ic(name, '');
-  const [x, y, size] = frame;
-  return `<svg class="category-art" aria-hidden="true" viewBox="${x} ${y} ${size} ${size}" style="filter:url(#category-paper)">
-    <image href="assets/icons/categories.webp" width="1402" height="1122"/>
-  </svg>`;
+function categoryIcon(c) {
+  if (!c.artwork) return ic(c.icon, '');
+  return `<img class="category-art" src="assets/icons/departments/${c.artwork}.webp" alt="" decoding="async">`;
 }
 function catItems() {
   const available = new Set(PRODUCTS.filter(p => state.store === null || p.offers.some(o => o[0] === state.store)).map(p => p.cat));
-  return [{ id: 'all', name: 'Все товары', icon: 'cart' }, ...CATEGORIES.filter(c => available.has(c.id))];
+  return [{ id: 'all', name: 'Все товары', artwork: 'all' }, ...departments.filter(c => available.has(c.id))];
 }
 function renderCats() {
   $$('[data-fav-count]').forEach(b => { b.hidden = !state.favs.length; b.textContent = state.favs.length; });
@@ -388,9 +378,16 @@ function renderCats() {
 let catStripX = 0;
 function renderCatStrip() {
   const s = $('#catStrip');
-  if (s) s.onscroll = () => { catStripX = s.scrollLeft; };
-  if (s) s.innerHTML = catItems().map(c => `<button class="circle ${state.cat === c.id ? 'active' : ''}" data-cat="${c.id}"><span class="circle__img" style="background:${c.color || 'var(--surface)'}">${categoryIcon(c.icon)}</span><span class="circle__name">${c.name}</span></button>`).join('');
-  if (s) s.scrollLeft = catStripX;
+  if (!s) return;
+  s.onscroll = () => { catStripX = s.scrollLeft; };
+  const labels = {fish: 'Рыба и икра', healthy: 'Диетическое'};
+  s.innerHTML = catItems().map(c => `<button class="circle ${state.cat === c.id ? 'active' : ''}" aria-pressed="${state.cat === c.id}" data-cat="${c.id}"><span class="circle__img">${categoryIcon(c)}</span><span class="circle__name">${labels[c.id] || c.name}</span></button>`).join('');
+  s.scrollLeft = catStripX;
+  const active = s.querySelector('.active');
+  if (active) {
+    const x = active.getBoundingClientRect(), strip = s.getBoundingClientRect();
+    if (x.left < strip.left || x.right > strip.right) s.scrollLeft += x.left - strip.left - (strip.width - x.width) / 2;
+  }
 }
 
 
@@ -798,7 +795,7 @@ function openPoints() {
       selectedStore = index < 0 ? null : index;
       const changed = state.point && state.point !== sel;
       if (state.store !== selectedStore) {
-        state.store = selectedStore; state.cat = 'all'; state.query = ''; state.sort = 'pop'; state.filters.clear(); state.limit = 60; state.sub = null; state.dd = null;
+        catStripX = 0; state.store = selectedStore; state.cat = 'all'; state.query = ''; state.sort = 'pop'; state.filters.clear(); state.limit = 60; state.sub = null; state.dd = null;
       }
       LS.set('catalogStore', state.store);
       state.point = sel; save();
@@ -871,7 +868,7 @@ function openProduct(id) {
       <div class="pm__body">
         <div><h2 class="pm__name">${esc(p.name)}</h2>${p.unit ? `<div class="pm__unit">Цена ${p.unit}</div>` : ''}</div>
         <div class="pm__meta">
-          <span>${categoryIcon(c.icon)}${c.name}</span>
+          <span>${categoryIcon(c)}${c.name}</span>
           ${p.sub ? `<span>${esc(p.sub)}</span>` : ''}
         </div>
         <div class="pm__stock">
@@ -1482,6 +1479,7 @@ function toast(msg, action) {
 function goCatalog(cat) {
   if (state.route === 'catalog') rememberScroll();
   if (cat !== 'all') recommendations.learn(cat, 1);
+  if (state.cat !== cat) state.filters.clear();
   state.cat = cat; state.sub = null; state.dd = null;
   state.query = '';
   const m = scrollMem[pageKey()]; state.limit = m ? m.limit : 60;   // раздел, где уже были, открывается на том же месте
@@ -1626,7 +1624,7 @@ function updateSuggestions() {
   const suggestions = [term,...chips.map(word=>term+' '+word)];
   target.innerHTML = `<div class="query-chips">${chips.map(w=>`<button data-append="${esc(w)}">${esc(w)}</button>`).join('')}</div>
     <div class="query-list">${suggestions.map(submit).join('')}</div>
-    ${rows.length ? `<h2 class="query-heading">Перейти в раздел</h2><div class="query-chips">${categories.map(id=>`<button data-search-category="${esc(id)}">${categoryIcon(catById[id].icon)}${esc(catById[id].name)}</button>`).join('')}</div>` : ''}`;
+    ${rows.length ? `<h2 class="query-heading">Перейти в раздел</h2><div class="query-chips">${categories.map(id=>`<button data-search-category="${esc(id)}">${categoryIcon(catById[id])}${esc(catById[id].name)}</button>`).join('')}</div>` : ''}`;
 }
 function submitQuery(raw) {
   const term = raw.trim().slice(0,120);
@@ -1683,7 +1681,7 @@ function renderAll() {
 parseRoute();
 renderAll();
 if (!state.point) openPoints();
-if ('requestIdleCallback' in window) requestIdleCallback(() => { searchIndex ||= createProductSearch(PRODUCTS); });
+if ('requestIdleCallback' in window) requestIdleCallback(() => { searchIndex ||= createProductSearch(PRODUCTS, departments); });
 
 window.__CATALOG_OK = PRODUCTS.length;
 })();

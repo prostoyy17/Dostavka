@@ -1,5 +1,9 @@
 // Learn category preferences on this device. Store scores and recent product IDs only.
 function createRecommendations(storage) {
+  // The deployed trends endpoint still accepts only the original department IDs.
+  // Keep new interests distinct on-device and aggregate them only for the shared API.
+  const legacy = {fish:'meat', sauces:'grocery', breakfast:'grocery', pastry:'bread'};
+  const remoteKey = id => legacy[id] || id;
   const now = Date.now();
   const profile = storage.get('interests', {});
   for (const entry of Object.values(profile)) {
@@ -38,7 +42,8 @@ function createRecommendations(storage) {
     profile[category] = {score: Math.min(30, score + weight), at: Date.now()};
     storage.set('interests', profile);
     if (online) {
-      pending[category] = Math.min(12, (pending[category] || 0) + weight);
+      const key = remoteKey(category);
+      pending[key] = Math.min(12, (pending[key] || 0) + weight);
       timer ??= setTimeout(flush, 15000);
     }
   }
@@ -46,7 +51,7 @@ function createRecommendations(storage) {
     if (pages.has(key)) return pages.get(key);
     const candidates = products.map(product => ({
       product,
-      score: Math.random() * (1 + Math.log1p(profile[product.cat]?.score || 0) + 0.25 * Math.min(4, Math.log1p(collective[product.cat] || 0))) + (recent.has(product.id) ? 0 : 4)
+      score: Math.random() * (1 + Math.log1p(profile[product.cat]?.score || 0) + 0.25 * Math.min(4, Math.log1p(collective[remoteKey(product.cat)] || 0))) + (recent.has(product.id) ? 0 : 4)
     })).sort((a,b) => b.score - a.score);
     const picked = [], groups = new Map();
     // Allow variety within a single department too.

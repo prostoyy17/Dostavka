@@ -1,4 +1,4 @@
-function createProductSearch(products) {
+function createProductSearch(products, departments = []) {
   const normalize = text => text.toLocaleLowerCase('ru').replace(/ё/g, 'е').replace(/(\d),(?=\d)/g, '$1.').match(/\d+(?:\.\d+)?|\p{L}+/gu) || [];
   const index = new Map(), words = new Map(), cache = new Map();
   for (const p of products) {
@@ -9,6 +9,7 @@ function createProductSearch(products) {
       index.get(word).push(p);
     }
   }
+  const exactDepartments = new Map(departments.map(({name, id}) => [normalize(name).join(' '), id]));
   function near(a,b) {
     if (a.length < 4 || Math.abs(a.length-b.length)>1) return false;
     let i=0,j=0, edits=0;
@@ -25,6 +26,14 @@ function createProductSearch(products) {
     const tokens = [...new Set(normalize(value))].slice(0,12);
     const key = JSON.stringify([tokens,store]);
     if (cache.has(key)) return cache.get(key);
+    // A complete department name refers to the whole shelf, not to an intersection of its words.
+    const department = exactDepartments.get(tokens.join(' '));
+    if (department) {
+      const rows = products.filter(p => p.cat === department && (store === null || p.offers.some(o => o[0] === store)));
+      const result = {rows, chips: [], categories: rows.length ? [department] : []};
+      cache.set(key, result);
+      return result;
+    }
     let matches;
     const matchedTerms = [];
     for (const token of tokens) {
