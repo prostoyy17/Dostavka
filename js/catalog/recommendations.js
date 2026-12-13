@@ -32,8 +32,7 @@ function createRecommendations(storage) {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flush();
   });
-  const recent = new Set(storage.get('recentPicks', []));
-  const impressions = new Set(recent);
+  const impressions = new Set(storage.get('recentPicks', []));
   // Keep each catalog selection for this document, even after browsing many products.
   const pages = new Map();
   function learn(category, weight) {
@@ -47,30 +46,84 @@ function createRecommendations(storage) {
       timer ??= setTimeout(flush, 15000);
     }
   }
-  function pick(key, products, limit) {
-    if (pages.has(key)) return pages.get(key);
-    const candidates = products.map(product => ({
-      product,
-      score: Math.random() * (1 + Math.log1p(profile[product.cat]?.score || 0) + 0.25 * Math.min(4, Math.log1p(collective[remoteKey(product.cat)] || 0))) + (recent.has(product.id) ? 0 : 4)
-    })).sort((a,b) => b.score - a.score);
-    const picked = [], groups = new Map();
-    // Allow variety within a single department too.
-    for (let quota = 1; picked.length < Math.min(limit, candidates.length); quota++) {
-      for (const item of candidates) {
-        const p = item.product, group = key === 'home' ? p.cat : p.sub;
-        if (item.used || (groups.get(group) || 0) >= quota) continue;
-        item.used = true;
-        picked.push(p);
-        groups.set(group, (groups.get(group) || 0) + 1);
-        impressions.delete(p.id);
-        impressions.add(p.id);
-        if (picked.length === limit) break;
+  function shuffle(products) {
+    for (let last = products.length - 1; last > 0; last--) {
+      const index = Math.floor(Math.random() * (last + 1));
+      [products[last], products[index]] = [products[index], products[last]];
+    }
+    return products;
+  }
+
+  function rotation(products, groupBy) {
+    const groups = new Map();
+    for (const product of products) {
+      const group = product[groupBy];
+      if (!groups.has(group)) {
+        // Give every group a chance regardless of how many products it contains.
+        const weight = groupBy === 'cat'
+          ? 1 + Math.log1p(profile[group]?.score || 0) + 0.25 * Math.min(4, Math.log1p(collective[remoteKey(group)] || 0))
+          : 1;
+        groups.set(group, { priority: -Math.log(1 - Math.random()) / weight, fresh: new Map(), recent: new Map() });
+      }
+      const bucket = groups.get(group);
+      const byStore = impressions.has(product.id) ? bucket.recent : bucket.fresh;
+      const store = product.offers?.[0]?.[0];
+      if (!byStore.has(store)) byStore.set(store, []);
+      byStore.get(store).push(product);
+    }
+
+    const buckets = Array.from(groups.values()).sort((a, b) => a.priority - b.priority);
+    const ordered = [], storeCounts = new Map();
+    // One product per group in each round. Use unseen items before repeating.
+    for (const pool of ['fresh', 'recent']) {
+      let active = buckets.map(bucket => bucket[pool]).filter(stores => stores.size);
+      for (const stores of active) for (const items of stores.values()) shuffle(items);
+      while (active.length) {
+        for (const stores of active) {
+          // When a group has products from multiple stores, give the less visible store the turn.
+          let chosenStore, best = Infinity;
+          for (const store of stores.keys()) {
+            const rank = (storeCounts.get(store) || 0) + Math.random();
+            if (rank < best) { best = rank; chosenStore = store; }
+          }
+          const items = stores.get(chosenStore);
+          ordered.push(items.pop());
+          storeCounts.set(chosenStore, (storeCounts.get(chosenStore) || 0) + 1);
+          if (!items.length) stores.delete(chosenStore);
+        }
+        active = active.filter(stores => stores.size);
       }
     }
+    return ordered;
+  }
+
+  function pick(key, products, limit, groupBy = key === 'home' ? 'cat' : 'sub') {
+    if (!products.length) return [];
+    let page = pages.get(key);
+    if (!page) {
+      page = { order: rotation(products, groupBy), shown: [] };
+      pages.set(key, page);
+    }
+
+    // Keep existing positions if the pool changes, for example after an order.
+    const eligible = new Set(products);
+    const ordered = page.order.filter(product => eligible.delete(product));
+    if (eligible.size) {
+      const additions = rotation(eligible, groupBy);
+      ordered.push(...additions);
+      page.order.push(...additions);
+    }
+
+    const shown = ordered.slice(0, limit);
+    if (shown.length === page.shown.length && shown.every((product, i) => product === page.shown[i])) return page.shown;
+    page.shown = shown;
+    for (const product of shown.slice(-60)) {
+      impressions.delete(product.id);
+      impressions.add(product.id);
+    }
     while (impressions.size > 1200) impressions.delete(impressions.values().next().value);
-    storage.set('recentPicks', [...impressions].slice(-1200));
-    pages.set(key, picked);
-    return picked;
+    storage.set('recentPicks', [...impressions]);
+    return shown;
   }
   return {learn, pick};
 }

@@ -2,7 +2,7 @@
 // Данные: data/catalog.js (товары), js/config.js (доставка), js/icons.js (иконки).
 (() => {
 'use strict';
-const BUILD = '1797192433';
+const BUILD = '1797193373';
 if (window.APP_BUILD !== BUILD || !document.getElementById('page')) {
   const u = new URL(location.href);
   if (u.searchParams.get('b') !== BUILD) { u.searchParams.set('b', BUILD); location.replace(u.toString()); }
@@ -140,7 +140,7 @@ function setQty(id, qty) {
   const max = maxOf(p);
   const prev = state.cart[id] || 0;
   qty = Math.max(0, qty >= max ? max : Math.min(stepQty(p, qty), max));
-  if (qty === prev && qty >= max && qty > 0) { toast('Больше нет в наличии'); return; }
+  if (qty === prev) return;
   if (qty > prev) recommendations.learn(p.cat, 3);
   if (qty === 0) delete state.cart[id]; else state.cart[id] = qty;
   save();
@@ -152,17 +152,17 @@ function setQty(id, qty) {
 function actionHTML(p, size = '') {
   const q = state.cart[p.id] || 0;
   const s = maxOf(p);
-  if (size.includes('round')) {
-    if (s === 0) return '';
-    if (!q) return `<button class="add-btn add-btn--round" data-add="${p.id}" aria-label="В корзину">${svgI('plus', 20)}</button>`;
-    return `<div class="stepper stepper--round"><button data-dec="${p.id}" aria-label="Меньше">${svgI('minus', 16)}</button><span>${p.kg ? fmtQty(p, q) : q}</span><button data-inc="${p.id}" aria-label="Больше" ${q >= maxOf(p) ? 'disabled' : ''}>${svgI('plus', 16)}</button></div>`;
+  const round = size === 'round';
+  if (!s) return round ? '' : '<button class="add-btn" disabled>В корзину</button>';
+  if (!q) {
+    return round
+      ? `<button class="add-btn add-btn--round" data-add="${p.id}" aria-label="В корзину">${svgI('plus', 20)}</button>`
+      : `<button class="add-btn ${size === 'primary' ? 'add-btn--primary' : ''}" data-add="${p.id}">+ В корзину</button>`;
   }
-  if (s === 0) return `<button class="add-btn" disabled>Нет в наличии</button>`;
-  if (!q) return `<button class="add-btn ${size.includes('primary') ? 'add-btn--primary' : ''}" data-add="${p.id}">+ В корзину</button>`;
-  return `<div class="stepper ${size}">
+  return `<div class="stepper ${round ? 'stepper--round' : size}${p.kg ? ' stepper--weight' : ''}">
     <button data-dec="${p.id}" aria-label="Меньше">${svgI('minus', 16)}</button>
     <span>${p.kg ? fmtQty(p, q) : q}</span>
-    <button data-inc="${p.id}" aria-label="Больше" ${q >= maxOf(p) ? 'disabled' : ''}>${svgI('plus', 16)}</button>
+    <button data-inc="${p.id}" aria-label="Больше" ${q >= s ? 'disabled' : ''}>${svgI('plus', 16)}</button>
   </div>`;
 }
 function tagsHTML(p) {
@@ -173,7 +173,7 @@ function cardHTML(p) {
   return `<article class="card ${s === 0 ? 'out' : ''}">
     <div class="card__img ${p.img ? 'card__img--photo' : 'card__img--icon'}" style="--tint:${catById[p.cat].color}" data-open="${p.id}">
       ${pic(p)}
-      <div class="card__tags">${s === 0 ? '<span class="tag tag--out">Нет в наличии</span>' : tagsHTML(p)}</div>
+      <div class="card__tags">${s > 0 ? tagsHTML(p) : ''}</div>
       <button class="fav-btn ${isFav(p.id) ? 'on' : ''}" data-fav="${p.id}" aria-label="В избранное" aria-pressed="${isFav(p.id)}">${heart}</button>
       <div class="card__action" data-action-for="${p.id}" data-size="round">${actionHTML(p, 'round')}</div>
     </div>
@@ -181,12 +181,12 @@ function cardHTML(p) {
       <span class="price">${rubP(p.price)}</span>${p.oldPrice > p.price ? `<span class="price-old">${rubP(p.oldPrice)}</span>` : ''}
     </div>
     <div class="card__name" data-open="${p.id}" title="${esc(p.name)}">${esc(p.name)}</div>
-    <div class="card__unit"><span>${esc(STORES[p.offers[0][0]].name)}${p.unit ? ` · ${p.unit}` : ''}</span>${s > 0 && s <= 5 ? `<span class="card__low">осталось ${fmtQty(p, s)}</span>` : ''}</div>
+    <div class="card__unit"><span>${esc(STORES[p.offers[0][0]].name)}${p.unit ? ` · ${p.unit}` : ''}</span></div>
   </article>`;
 }
 function kgPickHTML(p) {
   const q = state.cart[p.id] || 0;
-  return `<div class="kgpick__sum">${q ? `В корзине ${fmtQty(p, q)} — <b>≈ ${rubP(Math.round(p.price * q))}</b>` : `${rubP(p.price)} за 1 кг · ${maxOf(p) < KG_STEP ? `доступно ${fmtQty(p, maxOf(p))}` : 'шаг 0,5 кг'}`}</div>`;
+  return `<div class="kgpick__sum">${q ? `В корзине ${fmtQty(p, q)} — <b>≈ ${rubP(Math.round(p.price * q))}</b>` : `${rubP(p.price)} за 1 кг${maxOf(p) >= KG_STEP ? ' · шаг 0,5 кг' : ''}`}</div>`;
 }
 function refreshQty(id) {
   $$(`[data-action-for="${id}"]`).forEach(el => { el.innerHTML = actionHTML(byId[id], el.dataset.size || ''); });
@@ -266,11 +266,14 @@ function filtered() {
   });
   if (!searching && state.sort === 'pop' && (state.store !== null || state.cat !== 'all')) {
     const key = 'browse:' + [state.store, state.cat, state.sub, ...state.filters].join(':');
-    const featured = recommendations.pick(key, list.filter(p => stockOf(p) > 0), 12);
-    const first = new Set(featured);
-    return [...featured, ...sortList(list.filter(p => !first.has(p)), 'pop')];
+    const ready = [], inactive = [];
+    for (const p of list) (maxOf(p) > 0 ? ready : inactive).push(p);
+    const featured = recommendations.pick(key, ready, state.limit, state.cat === 'all' ? 'cat' : 'sub');
+    return { items: [...featured, ...inactive.slice(0, state.limit - featured.length)], count: list.length };
   }
-  return searching && state.sort === "pop" ? list : sortList(list, state.sort);
+  const grouped = state.cat === 'all' && state.store === null && !searching;
+  const items = grouped || (searching && state.sort === 'pop') ? list : sortList(list, state.sort);
+  return { items, count: list.length };
 }
 function sortList(list, sort) {
   const sorters = {
@@ -282,7 +285,7 @@ function sortList(list, sort) {
   };
   return [...list].sort(sorters[sort]).sort((a, b) => (stockOf(a) === 0) - (stockOf(b) === 0));
 }
-const sortSelect = (id, val, extra = '') => `<select class="select" id="${id}">
+const sortSelect = (id, val, extra = '') => `<select class="select" id="${id}" aria-label="Сортировка">
   ${extra}
   ${[['pop', 'Популярные'], ['asc', 'Сначала дешевле'], ['desc', 'Сначала дороже'], ['name', 'По названию']].map(([v, l]) => `<option value="${v}" ${val === v ? 'selected' : ''}>${l}</option>`).join('')}
 </select>`;
@@ -302,7 +305,7 @@ function renderCatalogPage() {
 }
 
 /* ---- compact controls: Подраздел · Фильтры · Сортировка ---- */
-const SORTS = [['pop', 'Популярные', 'Популярные'], ['asc', 'Сначала дешевле', 'Дешевле'], ['desc', 'Сначала дороже', 'Дороже'], ['name', 'По названию', 'А–Я']];
+const SORTS = [['pop', 'Рекомендуемые', 'Рекомендуемые'], ['asc', 'Сначала дешевле', 'Дешевле'], ['desc', 'Сначала дороже', 'Дороже'], ['name', 'По названию', 'А–Я']];
 const FILTERS = [['kg', 'Весовые товары']];
 const caret = svgI('down', 13);
 const icoFilter = svgI('filter', 16, 'pill__ico');
@@ -331,8 +334,9 @@ function renderControls() {
     if (Object.keys(cnt).length > 1) sub = `<div class="dd"><button class="pill ${state.sub ? 'on' : ''}" data-dd="sub"><span class="pill__label">${state.sub ? esc(state.sub) : 'Подраздел'}</span>${state.sub ? '<i class="pill__x" data-sub="" title="Сбросить">×</i>' : caret}</button>${menu}</div>`;
   }
   const flt = `<div class="dd"><button class="pill ${nF ? 'on' : ''}" data-dd="flt">${icoFilter}<span class="pill__label">Фильтры</span>${filterIndicator(nF)}</button>${state.dd === 'flt' ? `<div class="dd__menu">${head('Фильтры')}<div class="dd__scroll">${FILTERS.map(([f, l]) => `<button class="dd__opt ${state.filters.has(f) ? 'sel' : ''}" data-filter="${f}" aria-pressed="${state.filters.has(f)}"><span>${l}</span><i class="dd__box"></i></button>`).join('')}</div></div>` : ''}</div>`;
-  const sortName = (SORTS.find(s => s[0] === state.sort) || SORTS[0])[2];
-  const srt = `<div class="dd dd--right"><button class="pill" data-dd="sort">${icoSort}<span class="pill__label">${sortName}</span>${caret}</button>${state.dd === 'sort' ? `<div class="dd__menu">${head('Сортировка')}<div class="dd__scroll">${SORTS.map(([v, l]) => `<button class="dd__opt ${state.sort === v ? 'sel' : ''}" data-sort="${v}"><span>${l}</span></button>`).join('')}</div></div>` : ''}</div>`;
+  const sorts = state.route === 'results' ? [['pop', 'По релевантности', 'По релевантности'], ...SORTS.slice(1)] : SORTS;
+  const sortName = (sorts.find(s => s[0] === state.sort) || sorts[0])[2];
+  const srt = `<div class="dd dd--right"><button class="pill" data-dd="sort">${icoSort}<span class="pill__label">${sortName}</span>${caret}</button>${state.dd === 'sort' ? `<div class="dd__menu">${head('Сортировка')}<div class="dd__scroll">${sorts.map(([v, l]) => `<button class="dd__opt ${state.sort === v ? 'sel' : ''}" data-sort="${v}"><span>${l}</span></button>`).join('')}</div></div>` : ''}</div>`;
   box.innerHTML = (state.dd ? '<div class="dd__back" data-dd-close></div>' : '') + sub + flt + srt;
   if (state.dd && matchMedia('(max-width: 760px)').matches) lockScroll('dd'); else unlockScroll('dd');
 }
@@ -340,25 +344,33 @@ function renderControls() {
 function renderCatalog() {
   const root = $('#catalog');
   if (!root) return;
-  const list = filtered();
-  if (!list.length) {
+  const { items: list, count } = filtered();
+  if (!count) {
     root.innerHTML = `<div class="empty">${iconBox('search', 'empty__tile')}<div class="empty__title">Ничего не найдено</div><button class="btn btn--ghost btn--sm" data-action="reset">${state.route === 'results' && !state.filters.size ? 'Изменить запрос' : 'Сбросить фильтры'}</button></div>`;
     return;
   }
-  const grouped = state.cat === 'all' && !state.query && state.store === null;
+  const grouped = state.cat === 'all' && state.route !== 'results' && state.store === null;
   if (!grouped) {
     const shown = list.slice(0, state.limit);
-    root.innerHTML = `<div class="list-meta">${list.length.toLocaleString('ru-RU')} ${plural(list.length, 'товар', 'товара', 'товаров')}</div><div class="grid">${shown.map(cardHTML).join('')}</div>` +
-      (list.length > shown.length ? `<div class="more"><button class="btn btn--ghost" data-action="more">Показать ещё ${Math.min(60, list.length - shown.length)} из ${(list.length - shown.length).toLocaleString('ru-RU')}</button></div>` : '');
+    root.innerHTML = `<div class="list-meta">${count.toLocaleString('ru-RU')} ${plural(count, 'товар', 'товара', 'товаров')}</div><div class="grid">${shown.map(cardHTML).join('')}</div>` +
+      (count > shown.length ? `<div class="more"><button class="btn btn--ghost" data-action="more">Показать ещё ${Math.min(60, count - shown.length)} из ${(count - shown.length).toLocaleString('ru-RU')}</button></div>` : '');
     return;
   }
 
-  const recs = recommendations.pick('home', list.filter(p => stockOf(p) > 0), 10);
-  let html = `<section class="section"><div class="section__head"><h2 class="section__title">Рекомендации для вас</h2></div><div class="grid">${recs.map(cardHTML).join('')}</div></section>`;
+  const available = list.filter(p => maxOf(p) > 0);
+  const recs = recommendations.pick('home', available, 10, 'cat');
+  const shelfProducts = new Map();
+  const featured = new Set(recs);
+  for (const p of available) {
+    if (featured.has(p)) continue;
+    if (!shelfProducts.has(p.cat)) shelfProducts.set(p.cat, []);
+    shelfProducts.get(p.cat).push(p);
+  }
+  let html = recs.length ? `<section class="section section--featured"><div class="section__head"><h2 class="section__title">Рекомендации для вас</h2></div><div class="grid">${recs.map(cardHTML).join('')}</div></section>` : '';
   departments.forEach(c => {
-    const items = recommendations.pick('row:' + c.id, list.filter(p => p.cat === c.id && stockOf(p) > 0 && !recs.includes(p)), 12);
+    const items = recommendations.pick('row:' + c.id, shelfProducts.get(c.id) || [], 12);
     if (!items.length) return;
-    html += `<section class="section"><div class="section__head"><h2 class="section__title">${c.name}</h2><button class="section__more" data-cat="${c.id}">Все${svgI('chev', 15)}</button></div><div class="hrow">${items.slice(0, 12).map(cardHTML).join('')}</div></section>`;
+    html += `<section class="section"><div class="section__head"><h2 class="section__title">${c.name}</h2><button class="section__more" data-cat="${c.id}">Все${svgI('chev', 15)}</button></div><div class="hrow">${items.map(cardHTML).join('')}</div></section>`;
   });
   root.innerHTML = html;
 }
@@ -680,19 +692,15 @@ function renderFavorites() {
     return;
   }
   const list = sortList(items, state.favSort);
-  const avail = items.filter(p => stockOf(p) > 0);
-  const sum = avail.reduce((s, p) => s + p.price, 0);
+  const canAdd = items.some(p => maxOf(p) > 0 && !state.cart[p.id]);
   page.innerHTML = `
-    <div class="toolbar">
-      <h1 class="toolbar__title">Избранное <small>${items.length}</small></h1>
+    <div class="toolbar toolbar--favorites">
+      <h1 class="toolbar__title">Избранное <span class="toolbar__count">${items.length}</span></h1>
       <div class="toolbar__controls">${sortSelect('favSort', state.favSort, `<option value="added" ${state.favSort === 'added' ? 'selected' : ''}>Недавно добавленные</option>`)}</div>
     </div>
-    <div class="fav-summary">
-      <span>В наличии${state.point ? ` на складе <b>${point().city}</b>` : ''}: <b>${avail.length} из ${items.length}</b> · по 1 шт. (весовые — по 1 кг) на <b>${rub(sum)}</b></span>
-      <div class="page-actions">
-        <button class="btn btn--ghost btn--sm" data-action="clear-favs">Очистить</button>
-        <button class="btn btn--primary btn--sm" data-action="favs-to-cart" ${avail.length ? '' : 'disabled'}>Всё в корзину</button>
-      </div>
+    <div class="page-actions favorites-actions">
+      <button class="btn btn--primary btn--sm" data-action="favs-to-cart" ${canAdd ? '' : 'disabled'}>Всё в корзину</button>
+      <button class="btn btn--ghost btn--sm" data-action="clear-favs">Очистить</button>
     </div>
     <div class="grid">${list.map(cardHTML).join('')}</div>`;
 }
@@ -801,7 +809,7 @@ function openPoints() {
       state.point = sel; save();
       closeAll(); renderAll();
       const bad = cartLines().filter(l => !l.ok).length;
-      if (changed && bad) toast(`${bad} ${plural(bad, 'товар недоступен', 'товара недоступны', 'товаров недоступны')}`);
+      if (changed && bad) toast('Проверьте товары в корзине');
     }
   };
 }
@@ -814,14 +822,14 @@ function cartHTML() {
     return `<div class="cart">${head()}<div class="cart__body"><div class="cart__empty">${iconBox('bag', 'empty__tile')}<b>Корзина пуста</b></div></div></div>`;
   }
   const bad = t.lines.filter(l => !l.ok);
-  return `<div class="cart">
+  return `<div class="cart cart--filled">
     ${head(`<button class="cart__clear" data-action="clear-cart">Очистить</button>`)}
     <div class="cart__body">
       ${!t.isPickup ? `<div class="delivery-bar">
         <div class="delivery-bar__row"><span>${t.toFree > 0 ? `До бесплатной доставки ${rub(t.toFree)}` : 'Бесплатная доставка'}</span><span>${t.pt.eta}</span></div>
         <div class="progress"><i style="width:${Math.min(100, t.subtotal / t.pt.freeFrom * 100)}%"></i></div>
       </div>` : `<div class="delivery-bar"><div class="delivery-bar__row"><span>Самовывоз · ${t.pt.address}</span><span>~10 мин</span></div></div>`}
-      ${bad.length ? `<div class="danger-box"><span>${bad.length} ${plural(bad.length, 'товара', 'товаров', 'товаров')} нет на складе ${t.pt.city}</span><button data-action="remove-bad">Убрать</button></div>` : ''}
+      ${bad.length ? `<div class="danger-box"><span>Проверьте отмеченные товары перед оформлением</span><button data-action="remove-bad">Убрать их</button></div>` : ''}
       ${t.lines.map(l => `
         <div class="cart-item ${l.ok ? '' : 'unavailable'}">
           <div class="cart-item__img" style="background:${l.p.img ? '#fff' : catById[l.p.cat].color}" data-open="${l.p.id}">${pic(l.p)}</div>
@@ -829,7 +837,7 @@ function cartHTML() {
             <div class="cart-item__name">${esc(l.p.name)}</div>
             <div class="cart-item__meta">${esc(STORES[l.p.offers[0][0]].name)} · ${rubP(l.p.price)}${l.p.kg ? ' / кг' : ''}</div>
             ${l.ok ? `<div class="cart-item__price">${l.p.kg ? "≈ " : ""}${rubP(l.sum)}</div>`
-              : `<div class="cart-item__warn">${l.avail ? `Осталось ${fmtQty(l.p, l.avail)}` : 'Нет в наличии'}</div>`}
+              : `<div class="cart-item__warn">${l.avail ? 'Уменьшите количество' : 'Удалите товар'}</div>`}
           </div>
           <div data-action-for="${l.p.id}" data-size="stepper--sm stepper--soft">${l.avail ? actionHTML(l.p, 'stepper--sm stepper--soft') : `<button class="cart__clear" data-remove="${l.p.id}">Удалить</button>`}</div>
         </div>`).join('')}
@@ -849,6 +857,8 @@ function cartHTML() {
 function renderCart() {
   const t = totals();
   if (state.route === 'cart' && $('#page .cart-page')) $('#page .cart-page').innerHTML = cartHTML();
+  const addFavorites = $('[data-action="favs-to-cart"]');
+  if (addFavorites) addFavorites.disabled = !state.favs.some(id => byId[id] && maxOf(byId[id]) > 0 && !state.cart[id]);
   $$('[data-cart-total]').forEach(el => el.textContent = t.count ? rub(t.total) : 'Корзина');
   $$('[data-cart-count]').forEach(el => { el.hidden = !t.count; el.textContent = t.count; });
 }
@@ -858,7 +868,6 @@ function openProduct(id) {
   const p = byId[id], c = catById[p.cat];
   recommendations.learn(p.cat, 1);
   const related = recommendations.pick('related:' + state.store + ':' + id, PRODUCTS.filter(x => x.cat === p.cat && x.id !== p.id && stockOf(x) > 0 && (state.store === null || x.offers.some(o => o[0] === state.store))), 4);
-  const s = stockOf(p);
   const m = $('#modal');
   m.className = 'modal';
   m.innerHTML = `
@@ -871,9 +880,8 @@ function openProduct(id) {
           <span>${categoryIcon(c)}${c.name}</span>
           ${p.sub ? `<span>${esc(p.sub)}</span>` : ''}
         </div>
-        <div class="pm__stock">
-          ${p.offers.map((o, i) => `<div class="pm__stock-row ${i === 0 ? 'current' : ''}"><span>${esc(STORES[o[0]].name)}</span><b>${rubP(o[2])}${i === 0 && p.offers.length > 1 ? ' · дешевле' : ''}</b></div>`).join('')}
-          <div class="pm__stock-row"><span>Наличие</span><b>${s ? (s > 20 ? 'В наличии' : fmtQty(p, s)) : 'Нет'}</b></div>
+        <div class="pm__offers">
+          ${p.offers.map((o, i) => `<div class="pm__offers-row ${i === 0 ? 'current' : ''}"><span>${esc(STORES[o[0]].name)}</span><b>${rubP(o[2])}${i === 0 && p.offers.length > 1 ? ' · дешевле' : ''}</b></div>`).join('')}
         </div>
         ${p.kg && maxOf(p) ? `<div class="kgpick" data-kg-for="${p.id}">${kgPickHTML(p)}</div>` : ''}
         <div class="pm__buy">
@@ -1344,7 +1352,7 @@ function openTracking(id) {
       <div class="success">
         <span class="success__icon">${svgI('check', 56)}</span>
         <h2>Заказ №${o.id} ${o.via === 'server' ? 'принят' : 'отправлен'}</h2>
-        <p>Продавец проверит наличие и свяжется с вами${o.pay === 'sbp' ? ' — оплата по СБП при получении' : ''}.</p>
+        <p>Продавец свяжется с вами для подтверждения заказа${o.pay === 'sbp' ? ' — оплата по СБП при получении' : ''}.</p>
         <div class="totals" style="margin-top:14px;text-align:left">
           <div class="totals__row"><span>Адрес</span><b>${esc(o.address)}</b></div>
           <div class="totals__row"><span>Оплата</span><b>${payLabel(o.pay)}</b></div>
@@ -1366,7 +1374,7 @@ function openTracking(id) {
       <div class="success">
         <span class="success__icon success__icon--wa">${svgI('whatsapp', 56)}</span>
         <h2>Заказ №${o.id}</h2>
-        <p>Заказ сохранён на этом устройстве. В WhatsApp продавец подтвердит наличие и пришлёт ${o.pay === 'sbp' ? 'ссылку для оплаты по СБП' : 'время доставки'}.</p>
+        <p>Заказ сохранён на этом устройстве. В WhatsApp продавец подтвердит заказ и пришлёт ${o.pay === 'sbp' ? 'ссылку для оплаты по СБП' : 'время доставки'}.</p>
         <div class="totals" style="margin-top:14px;text-align:left">
           <div class="totals__row"><span>${o.mode === 'pickup' ? 'Получение' : 'Адрес'}</span><b>${esc(o.address)}</b></div>
           <div class="totals__row"><span>Оплата</span><b>${payLabel(o.pay)}</b></div>
@@ -1425,7 +1433,7 @@ function repeatOrder(id) {
     if (s < i.qty) missing++;
   });
   save(); renderAll(); openCart();
-  toast(missing ? `${missing} ${plural(missing, 'товара', 'товаров', 'товаров')} не хватает на складе` : 'Добавлено в корзину');
+  toast(missing ? 'Заказ перенесён частично. Проверьте корзину' : 'Добавлено в корзину');
 }
 
 /* ================= Overlays ================= */
@@ -1509,6 +1517,11 @@ document.addEventListener('click', e => {
     save(); syncFav(id);
     if (state.route === 'favorites' && !$('#modal').classList.contains('show')) renderFavorites();
     return;
+  }
+  if (el('.top__actions [data-nav="catalog"]')) {
+    e.preventDefault();
+    closeAll();
+    return goCatalog('all');
   }
   if ((x = el('[data-open]'))) return openProduct(x.dataset.open);
   if ((x = el('[data-cat]'))) { closeAll(); return goCatalog(x.dataset.cat); }

@@ -84,3 +84,30 @@ test('separate shelves for seafood, sauces, breakfast and cookies across supplie
   assert.ok(!search.lookup('кофе', null).rows.some(p => p.cat === 'tea' && p.sub === 'Чай'));
   assert.ok(!search.lookup('рыба', null).rows.some(p => p.cat === 'meat'));
 });
+
+test('rotation balances departments and keeps loaded products in order as the list grows', () => {
+  const values = new Map();
+  const storage = {get: (key, fallback) => values.get(key) ?? fallback, set: (key, value) => values.set(key, value)};
+  const products = Array.from({length: 20}, (_, i) => ({id: 'a' + i, cat: 'a'}))
+    .concat([{id: 'b1', cat: 'b'}, {id: 'b2', cat: 'b'}, {id: 'c1', cat: 'c'}]);
+  const feed = context.createRecommendations(storage);
+  const first = feed.pick('browse', products, 3, 'cat');
+  assert.equal(new Set(first.map(p => p.cat)).size, 3);
+  const more = feed.pick('browse', products, 10, 'cat');
+  assert.equal(new Set(more).size, 10);
+  assert.deepEqual(more.slice(0, 3), first);
+
+  const removed = first[1];
+  const updated = feed.pick('browse', products.filter(p => p !== removed), 9, 'cat');
+  assert.deepEqual(updated, more.filter(p => p !== removed));
+});
+
+test('the smaller store gets exposure when its products match the same departments', () => {
+  const storage = {get: (_, fallback) => fallback, set() {}};
+  const feed = context.createRecommendations(storage);
+  const products = ['veg', 'meat', 'milk', 'tea'].flatMap(cat => (
+    Array.from({length: 41}, (_, i) => ({id: cat + i, cat, offers: [[i === 0 ? 0 : 1]]}))
+  ));
+  const selected = feed.pick('home', products, 4);
+  assert.equal(selected.filter(p => p.offers[0][0] === 0).length, 2);
+});
