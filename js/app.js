@@ -2,7 +2,7 @@
 // Данные: data/catalog.js (товары), js/config.js (доставка), js/icons.js (иконки).
 (() => {
 'use strict';
-const BUILD = '1797175219';
+const BUILD = '1797178249';
 if (window.APP_BUILD !== BUILD || !document.getElementById('page')) {
   const u = new URL(location.href);
   if (u.searchParams.get('b') !== BUILD) { u.searchParams.set('b', BUILD); location.replace(u.toString()); }
@@ -363,6 +363,21 @@ function renderCatalog() {
 }
 
 
+// Square viewports in the 1402 × 1122 category sheet, keyed independently of store order.
+const categoryFrames = {
+  cart: [32, 42, 252], broccoli: [314, 58, 226], milk: [576, 42, 252], meat: [848, 51, 240], bread: [1116, 50, 250],
+  pot: [35, 314, 244], icecream: [310, 324, 232], sheaf: [571, 319, 246], canned: [839, 313, 242], coffee: [1107, 315, 264],
+  juicebox: [38, 583, 236], chocolate: [307, 592, 236], popcorn: [574, 581, 240], salad: [829, 576, 254], babybottle: [1121, 577, 252],
+  lotion: [31, 852, 248], soap: [305, 852, 242], basket: [557, 850, 260], memo: [850, 861, 234], teddy: [1101, 863, 270]
+};
+function categoryIcon(name) {
+  const frame = categoryFrames[name];
+  if (!frame) return ic(name, '');
+  const [x, y, size] = frame;
+  return `<svg class="category-art" aria-hidden="true" viewBox="${x} ${y} ${size} ${size}" style="filter:url(#category-paper)">
+    <image href="assets/icons/categories.webp" width="1402" height="1122"/>
+  </svg>`;
+}
 function catItems() {
   const available = new Set(PRODUCTS.filter(p => state.store === null || p.offers.some(o => o[0] === state.store)).map(p => p.cat));
   return [{ id: 'all', name: 'Все товары', icon: 'cart' }, ...CATEGORIES.filter(c => available.has(c.id))];
@@ -374,7 +389,7 @@ let catStripX = 0;
 function renderCatStrip() {
   const s = $('#catStrip');
   if (s) s.onscroll = () => { catStripX = s.scrollLeft; };
-  if (s) s.innerHTML = catItems().map(c => `<button class="circle ${state.cat === c.id ? 'active' : ''}" data-cat="${c.id}"><span class="circle__img" style="background:${c.color || 'var(--surface)'}">${ic(c.icon, '')}</span><span class="circle__name">${c.name}</span></button>`).join('');
+  if (s) s.innerHTML = catItems().map(c => `<button class="circle ${state.cat === c.id ? 'active' : ''}" data-cat="${c.id}"><span class="circle__img" style="background:${c.color || 'var(--surface)'}">${categoryIcon(c.icon)}</span><span class="circle__name">${c.name}</span></button>`).join('');
   if (s) s.scrollLeft = catStripX;
 }
 
@@ -856,7 +871,7 @@ function openProduct(id) {
       <div class="pm__body">
         <div><h2 class="pm__name">${esc(p.name)}</h2>${p.unit ? `<div class="pm__unit">Цена ${p.unit}</div>` : ''}</div>
         <div class="pm__meta">
-          <span>${ic(c.icon, '')}${c.name}</span>
+          <span>${categoryIcon(c.icon)}${c.name}</span>
           ${p.sub ? `<span>${esc(p.sub)}</span>` : ''}
         </div>
         <div class="pm__stock">
@@ -1611,7 +1626,7 @@ function updateSuggestions() {
   const suggestions = [term,...chips.map(word=>term+' '+word)];
   target.innerHTML = `<div class="query-chips">${chips.map(w=>`<button data-append="${esc(w)}">${esc(w)}</button>`).join('')}</div>
     <div class="query-list">${suggestions.map(submit).join('')}</div>
-    ${rows.length ? `<h2 class="query-heading">Перейти в раздел</h2><div class="query-chips">${categories.map(id=>`<button data-search-category="${esc(id)}">${ic(catById[id].icon,'')}${esc(catById[id].name)}</button>`).join('')}</div>` : ''}`;
+    ${rows.length ? `<h2 class="query-heading">Перейти в раздел</h2><div class="query-chips">${categories.map(id=>`<button data-search-category="${esc(id)}">${categoryIcon(catById[id].icon)}${esc(catById[id].name)}</button>`).join('')}</div>` : ''}`;
 }
 function submitQuery(raw) {
   const term = raw.trim().slice(0,120);
