@@ -2,7 +2,7 @@
 // Данные: data/catalog.js (товары), js/config.js (доставка), js/icons.js (иконки).
 (() => {
 'use strict';
-const BUILD = '1797097896';
+const BUILD = '1797174851';
 if (window.APP_BUILD !== BUILD || !document.getElementById('page')) {
   const u = new URL(location.href);
   if (u.searchParams.get('b') !== BUILD) { u.searchParams.set('b', BUILD); location.replace(u.toString()); }
@@ -81,12 +81,27 @@ const hours = pt => `${pad2(pt.hours[0])}:00–${pad2(pt.hours[1])}:00`;
 const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; };
 const heart = svgI('heart-o', 20, 'h-off') + svgI('heart', 20, 'h-on');
 
+const themes = [
+  ['light', 'Светлая'],
+  ['dark', 'Тёмная'],
+  ['navy', 'Тёмно-синяя']
+];
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
-  const t = state.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  document.documentElement.dataset.theme = t;
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#000000' : '#EEEDE8';
+  const theme = themes.some(([value]) => value === state.theme)
+    ? state.theme
+    : (systemTheme.matches ? 'dark' : 'light');
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  const color = document.querySelector('meta[name=theme-color]');
+  if (color) color.content = getComputedStyle(root).getPropertyValue('--bg').trim();
 }
 applyTheme();
+systemTheme.addEventListener('change', () => {
+  applyTheme();
+  const selected = document.querySelector(`input[name="site-theme"][value="${document.documentElement.dataset.theme}"]`);
+  if (selected) selected.checked = true;
+});
 
 /* ================= Cart math ================= */
 function cartLines() {
@@ -395,16 +410,25 @@ function renderAccount() {
     </div>`;
 }
 function renderSettings() {
-  const dark = document.documentElement.dataset.theme === 'dark';
+  const current = document.documentElement.dataset.theme;
   $('#page').innerHTML = `${backBar()}
     <div class="acc">
       <h1 class="acc__title">Настройки</h1>
-      <div class="acc__card">
-        <label class="acc__row acc__switchrow">${iconBox('moon', 'acc__tile')}<span class="acc__text"><b>Тёмная тема</b></span>
-          <input type="checkbox" class="switch" id="darkSwitch" ${dark ? 'checked' : ''}></label>
-      </div>
+      <fieldset class="acc__card theme-choices">
+        <legend>Тема сайта</legend>
+        ${themes.map(([value, label]) => `
+          <label class="acc__row theme-choice">
+            <span class="theme-choice__sample" data-preview="${value}" aria-hidden="true"></span>
+            <span class="acc__text">${label}</span>
+            <input type="radio" name="site-theme" value="${value}" ${current === value ? 'checked' : ''}>
+          </label>`).join('')}
+      </fieldset>
     </div>`;
-  $('#darkSwitch').onchange = e => { state.theme = e.target.checked ? 'dark' : 'light'; LS.set('theme', state.theme); applyTheme(); };
+  $('.theme-choices').onchange = event => {
+    state.theme = event.target.value;
+    LS.set('theme', state.theme);
+    applyTheme();
+  };
 }
 /* Фото дома, сохранённые в аккаунте: уменьшаем до 1280px и храним в телефоне (localStorage), чтобы прикреплять к каждому заказу */
 const shrinkPhoto = file => new Promise(res => {
