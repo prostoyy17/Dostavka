@@ -64,6 +64,21 @@
   color-scheme: dark;
 }
 
+:root[data-theme="beige"] {
+  --bg: #EBDDC0;
+  --surface: #FCF6E9;
+  --surface-2: #F3E7CF;
+  --surface-3: #E4D4B5;
+  --text: #252E26;
+  --text-2: #44554A;
+  --text-3: #566557;
+  --line: #D2C3A6;
+  --accent: #2A5A45;
+  --accent-2: #204A38;
+  --accent-soft: #DCE6D8;
+  --warn: #7C4A09;
+}
+
 * { box-sizing: border-box; }
 html { scroll-padding-top: calc(var(--header-h) + 16px); }
 body {
@@ -666,6 +681,7 @@ body.sub .top { display: none; }
 .theme-choice__sample[data-preview="light"] { background: #EEEDE8; }
 .theme-choice__sample[data-preview="dark"] { background: #161618; }
 .theme-choice__sample[data-preview="navy"] { background: linear-gradient(135deg, #172636 65%, #C6CBD0 65%); }
+.theme-choice__sample[data-preview="beige"] { background: linear-gradient(135deg, #EBDDC0 65%, #2A5A45 65%); }
 .tabbar svg, .round-btn svg, .cart-pill svg { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 /* подложка выпадающих окон, корзина на весь экран */
 .dd__back { display: none; }
@@ -799,6 +815,7 @@ img.photo { mix-blend-mode: multiply; }
   .tabbar::before { background: rgba(255, 255, 255, .72) !important; -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
   :root[data-theme="dark"] .tabbar::before { background: rgba(30, 30, 33, .7) !important; }
   :root[data-theme="navy"] .tabbar::before { background: rgba(32, 50, 68, .92) !important; }
+  :root[data-theme="beige"] .tabbar::before { background: rgba(252, 246, 233, .92) !important; }
 }
 
 /* вход и регистрация */

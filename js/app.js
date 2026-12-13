@@ -2,7 +2,7 @@
 // Данные: data/catalog.js (товары), js/config.js (доставка), js/icons.js (иконки).
 (() => {
 'use strict';
-const BUILD = '1797174851';
+const BUILD = '1797175219';
 if (window.APP_BUILD !== BUILD || !document.getElementById('page')) {
   const u = new URL(location.href);
   if (u.searchParams.get('b') !== BUILD) { u.searchParams.set('b', BUILD); location.replace(u.toString()); }
@@ -84,7 +84,8 @@ const heart = svgI('heart-o', 20, 'h-off') + svgI('heart', 20, 'h-on');
 const themes = [
   ['light', 'Светлая'],
   ['dark', 'Тёмная'],
-  ['navy', 'Тёмно-синяя']
+  ['navy', 'Тёмно-синяя'],
+  ['beige', 'Бежевая']
 ];
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
