@@ -2,7 +2,7 @@
 // Данные: data/catalog.js (товары), js/config.js (доставка), js/icons.js (иконки).
 (() => {
 'use strict';
-const BUILD = '1797193373';
+const BUILD = '1797287429';
 if (window.APP_BUILD !== BUILD || !document.getElementById('page')) {
   const u = new URL(location.href);
   if (u.searchParams.get('b') !== BUILD) { u.searchParams.set('b', BUILD); location.replace(u.toString()); }
@@ -227,7 +227,13 @@ function restoreScroll() {
 window.addEventListener('hashchange', () => {
   const previous = state.route;
   rememberScroll(); parseRoute(); closeAll();
-  if (previous === 'search' && state.route === 'results') history.replaceState({fromSearch:true}, '');
+  if (history.state?.mayrInternal === undefined) {
+    history.replaceState({
+      ...history.state,
+      mayrInternal: true,
+      fromSearch: previous === 'search' && state.route === 'results'
+    }, '');
+  }
   renderPage(); restoreScroll();
 });
 
@@ -235,7 +241,15 @@ function renderPage() {
   if (state.route === 'results') state.query = new URLSearchParams(location.hash.split('?')[1]).get('q') || '';
   else state.query = '';
   const navOf = { search:'catalog', results:'catalog', address: 'account', about: 'account', settings: 'account', orders: 'account', login: 'account', checkout: 'cart' };
-  $$('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === (navOf[state.route] || state.route)));
+  $$('[data-nav]').forEach(link => {
+    const route = state.route === 'orders' && link.closest('.top__actions')
+      ? 'orders' : (navOf[state.route] || state.route);
+    const active = link.dataset.nav === route;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+  document.body.dataset.route = state.route;
   document.body.classList.toggle('sub', state.route !== 'catalog');
   document.body.classList.toggle('no-tabbar', state.route === 'search' || state.route === 'login' || state.route === 'checkout' || state.route === 'z/');
   renderCats();
@@ -409,7 +423,14 @@ const iconBox = (name, cls = '') => `<span class="pico ${cls}">${svgI(name, 24)}
 /* ================= Account & sub screens ================= */
 const icoBack = svgI('back', 26);
 const icoChev = svgI('chev', 18);
-const backBar = () => `<div class="subhead"><button class="subhead__back" data-action="back" aria-label="Назад">${icoBack}</button></div>`;
+const backBar = () => `<div class="subhead"><button type="button" class="subhead__back" data-action="back" aria-label="Назад">${icoBack}<span>Назад</span></button></div>`;
+function returnFromPage() {
+  if (history.state?.mayrInternal) {
+    history.back();
+    return;
+  }
+  location.hash = state.route === 'checkout' ? '#/cart' : '#/account';
+}
 function addGap() { $('#page').insertAdjacentHTML('afterbegin', '<div class="tabgap"></div>'); }
 function addBack() { $('#page').insertAdjacentHTML('afterbegin', backBar()); }
 function addressText() {
@@ -541,7 +562,7 @@ function renderAddress() {
     LS.set('address', state.address);
     renderPoint();
     toast('Адрес сохранён');
-    history.length > 1 ? history.back() : (location.hash = '#/account');
+    returnFromPage();
   };
 }
 function renderAbout() {
@@ -1555,7 +1576,7 @@ document.addEventListener('click', e => {
   if ((x = el('[data-action]'))) {
     const a = x.dataset.action;
     if (a === 'open-points') openPoints();
-    if (a === 'back') { history.length > 1 && document.referrer !== undefined ? history.back() : (location.hash = '#/'); }
+    if (a === 'back') return returnFromPage();
     if (a === 'login') location.hash = '#/login';
     if (a === 'logout') { state.user = null; LS.set('user', null); renderPage(); toast('Вы вышли из аккаунта'); }
     if (a === 'more') { state.limit += 60; const y = window.scrollY; renderCatalog(); window.scrollTo(0, y); }
@@ -1666,7 +1687,7 @@ document.addEventListener('click', e => {
     if (state.route === 'results' && history.state?.fromSearch) history.back();
     else {
       rememberScroll();
-      history.pushState(null, '', '#/search');
+      history.pushState({ mayrInternal: true }, '', '#/search');
       parseRoute(); closeAll(); renderPage();
       window.scrollTo(0,0);
     }
@@ -1691,6 +1712,9 @@ function renderAll() {
   $$('[data-orders-dot]').forEach(d => d.hidden = !active);
 }
 
+if (history.state?.mayrInternal === undefined) {
+  history.replaceState({ ...history.state, mayrInternal: false }, '');
+}
 parseRoute();
 renderAll();
 if (!state.point) openPoints();
